@@ -1,4 +1,4 @@
-# Open Gauge Reader (v1)
+# Open Gauge Reader
 
 Reads analog dial gauges from photos with a 256M-parameter vision model and geometry. No large
 model is called at any step. Photo in, value out, with the scale numbers it was read between and
@@ -108,17 +108,27 @@ The value is read along the main (outer) scale and the main needle. The reader d
 unit printed on the dial; the 711-question number above adds a unit step that is not in this
 package.
 
-## Files
+## What is in this repository
 
-- `read.py` - the command above.
-- `src/` - the reader (`reader.py`) and the scripts it imports, among them the training scripts
-  that define the heads, and the evaluation scripts behind the numbers above. The training scripts
-  are here for reference: their data (generated dials, the labelled photos) is not in this package.
-- `tools/` - the text recognition wrappers (RapidOCR; macOS Vision as an option).
-- `weights/` - the heads (about 3 MB each), the tachometer head and the router.
-- `labeling/` - the page the dataset was labelled with: the reader proposes the points, a person
-  approves or drags them ([labeling/README.md](labeling/README.md)).
-- `docs/` - the write-up and its figures.
+| folder | what it is for | runs on these files alone? |
+|---|---|---|
+| `read.py`, `weights/` | read a photo (above) | yes |
+| [`evaluation/`](evaluation/README.md) | reproduce every number of this README: `bash evaluation/reproduce.sh` | after downloading the data sets (how: its README) |
+| [`generator/`](generator/README.md) | the dial generator: single-needle dials with exact labels, the batches the weights learnt from | yes |
+| [`labeling/`](labeling/README.md) | the labelling page: the reader proposes the points, a person approves or drags them | yes |
+| [`src/`](src/README.md) | the reader's modules and the training scripts, with the command each head was trained with | the reader yes; training needs data not included |
+| `tools/` | text recognition wrappers (RapidOCR; macOS Vision as an option) | yes |
+| `docs/` | the write-up ([story.md](docs/story.md)) and its figures | |
+
+## The dial generator
+
+Most of the reader's heads learnt from generated dials, and the tip-window head from nothing else.
+The generator draws round gauges and panel meters with exact labels: pivot, needle tip, scale ends,
+every tick and printed number with its place, the value and the range. It runs on its own (NumPy and
+Pillow) with any fonts, and redraws the batches the released weights learnt from
+([generator/README.md](generator/README.md)).
+
+![Generated dials with the labels the generator writes](docs/figures/generated.jpg)
 
 ## How it works
 
@@ -150,6 +160,8 @@ Nothing was trained on MeasureBench (only measured) or on RPM-10K. Open photos: 
 and [Openverse](https://openverse.org/), free licences only; the photos MeasureBench took from Commons, and photos that look
 like a MeasureBench image, were left out.
 
+The exact training command of each head, and what data it needs: [src/README.md](src/README.md).
+
 ## Limitations
 
 - Single-needle dials, round or panel. Clocks, multi-needle dials, linear scales and digital
@@ -177,6 +189,14 @@ The same decomposition was described before us by [Howells et al. 2021](https://
 and [Reitsma et al. 2024](https://arxiv.org/abs/2404.08785) ([code](https://github.com/ethz-asl/analog_gauge_reader));
 the closest open project is [uhyon/mv2npp-gauge-reading](https://github.com/uhyon/mv2npp-gauge-reading).
 What we took from each and what we changed: [docs/story.md](docs/story.md), section 2.
+
+## Versions
+
+- **v1.1:** the generator runs on any system with any fonts and has its own folder and README; the
+  evaluation scripts have their own folder, take every weight path and come with `reproduce.sh`; every
+  script is described (`src/README.md`, with the training commands); comments no longer point to
+  notes that are not in this repository. The weights and the numbers are those of v1.
+- **v1:** the first release.
 
 ## Licences
 

@@ -99,3 +99,14 @@ def read_value(
             a0, a1 = positions[i], positions[i + 1]
             return values[i] + (t - a0) / (a1 - a0) * (values[i + 1] - values[i])
     raise AssertionError("unreachable")
+
+
+def homography(src, dst) -> np.ndarray:
+    """The 3x3 projective map taking four points `src` to `dst` (same as in synth_dials.py, which
+    keeps its own copy so the generator runs on its own)."""
+    a = []
+    for (x, y), (u, v) in zip(src, dst):
+        a.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
+        a.append([0, 0, 0, x, y, 1, -v * x, -v * y])
+    h = np.linalg.solve(np.array(a, float), np.array([c for uv in dst for c in uv], float))
+    return np.append(h, 1).reshape(3, 3)

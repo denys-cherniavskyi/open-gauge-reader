@@ -109,7 +109,7 @@ class GaugeReader:
         # Number-map head (number_marks.py): with scale rules v2, the scale
         # numbers are the recognised ones near its marks plus marked places
         # read again, times a printed multiplier. None: v2 alone.
-        # Needle-line head (backlog N2, line_refine.py): the pivot from a
+        # Needle-line head : the pivot from a
         # circle through the scale numbers when believable, and the needle
         # direction always from the line head, from that pivot. None: the
         # pivot and tip of the points head.
@@ -118,7 +118,7 @@ class GaugeReader:
             self.needle = NumberMap()
             where = Path(needle)
             self.needle.load_weights(str(where if where.is_file() else where / "needle.safetensors"))
-        # Number-reader head (backlog N9, use_reader2.py) on windows around the
+        # Number-reader head on windows around the
         # number head's marks: "fixes" swaps a recognised number for the
         # reader's value at the same place when the scale row gets longer,
         # "plus" adds the reader at marked places still empty, "both" does
@@ -130,7 +130,7 @@ class GaugeReader:
             self.reader_head = NumberReader()
             where = Path(reader)
             self.reader_head.load_weights(str(where if where.is_file() else where / "reader.safetensors"))
-        # Tip-window head (backlog N6, use_tipwin.py): the tip found again on
+        # Tip-window head : the tip found again on
         # a window of side 0.5 x face width around the first guess, cut from
         # the photo at full resolution; kept if its strongest mark is > 0.3.
         # tipwin_rule "weighted": the mark with the best score x
@@ -150,7 +150,7 @@ class GaugeReader:
         # scale numbers up to 20, and rpm words for numbers up to 12 -> x1000.
         assert mult_rule in ("v1", "v2")
         self.mult_rule = mult_rule
-        # n2_guard (degrees, 0 = off): when the needle-line direction (N2) and
+        # n2_guard (degrees, 0 = off): when the needle-line direction and
         # the points head's tip differ by more than this, the line is taken to
         # point the wrong way (often at the counterweight on industrial panels)
         # and the head's tip is kept. 90: RPM-10K off-scale answers 35.3 ->
@@ -165,16 +165,16 @@ class GaugeReader:
         # tip_peak: the tip from the strongest peak of the points head's map, not
         # the map's mean (two pointers -> two peaks -> the mean lies between them)
         self.tip_peak = tip_peak
-        # tip_ring (25.11): the main needle's tip lies near the ring of printed numbers. When
+        # tip_ring: the main needle's tip lies near the ring of printed numbers. When
         # the tip found is nearer the pivot than tip_ring x that ring's radius, it is most
         # likely on a small inner dial's needle (the fuel gauge inside a car speedometer:
         # 6 of 24 MeasureBench speedometer/tachometer misses), and the tip is found again on
         # the points head's map, only between tip_ring and 1.4 radii of the ring. 0 = off.
         self.tip_ring = tip_ring
-        # tipwin_rounds (25.11): the tip-window head run again on a
+        # tipwin_rounds: the tip-window head run again on a
         # window re-centred on its own last answer, same weights, until the tip moves < 2 px
         self.tipwin_rounds = tipwin_rounds
-        # points4_tail (26.11, train_tail.py): the 4 points come from the last k encoder layers
+        # points4_tail (train_tail.py, an experiment, off by default): the 4 points come from the last k encoder layers
         # trained with the head; the other heads keep the frozen encoder. The cut-out goes
         # through the shared first layers once, then through both tails.
         self.tail, self._prefix = None, None
@@ -246,7 +246,7 @@ class GaugeReader:
         self.router = json.loads((Path(router) / "router.json").read_text())
         self.threshold = self.router["thresholds"][str(share_alone)]
         # Router learnt on real photos (router_real.py: self-checks + heatmap
-        # spread, backlog G1); its threshold answers alone on that share of
+        # spread); its threshold answers alone on that share of
         # the photos that have an answer.
         self.router_real = None
         if router_real is not None:
@@ -287,7 +287,7 @@ class GaugeReader:
             return crop
         r = (l1 + l2) / 4
         dst = [(256, 256 - r), (256 + r, 256), (256, 256 + r), (256 - r, 256)]
-        from synth_dials import homography
+        from geometry import homography
         H = homography([tuple(q) for q in rp], dst)
         H = H / H[2, 2]
         Hi = np.linalg.inv(H)
@@ -411,7 +411,7 @@ class GaugeReader:
         return p
 
     # box scale, shift right, shift down (shares of the box side). The first five are V5;
-    # 6-9 (25.11, set before any of them was read) go further: x0.88, x1.12, 3% left, 3% up.
+    # 6-9 (set before any of them was measured) go further: x0.88, x1.12, 3% left, 3% up.
     VOTE_VARIANTS = [(1.0, 0.0, 0.0), (1.06, 0.0, 0.0), (0.94, 0.0, 0.0), (1.0, 0.03, 0.0), (1.0, 0.0, 0.03),
                      (0.88, 0.0, 0.0), (1.12, 0.0, 0.0), (1.0, -0.03, 0.0), (1.0, 0.0, -0.03)]
 
@@ -484,7 +484,7 @@ class GaugeReader:
         radius = float(np.hypot(min_end[0] - center[0], min_end[1] - center[1]))
         signals = self_checks(p4, p7, radius)
         # How smeared each point's heatmap is (share of the cut-out side): a
-        # free sign of doubt for the router (backlog G1), stored for now.
+        # free sign of doubt for the router , stored for now.
         spread4 = np.array(self.head4.spread(feats))[0]
         spread7 = np.array(self.head7.spread(feats))[0]
 
@@ -514,7 +514,7 @@ class GaugeReader:
                 mult = multiplier2([t["text"] for t in texts], max(v for v, *_ in found))
             vals = sorted({v for v, *_ in found})
             steps_ = [b - a for a, b in zip(vals, vals[1:])]
-            # a tachometer scale: whole numbers, step 1, up to 6-12 (24.11: without this the
+            # a tachometer scale: whole numbers, step 1, up to 6-12 (without this the
             # head also fired on industrial 0-10 gauges of RPM-10K, 14 photos, 7 right broken)
             tach_like = (len(vals) >= 3 and all(abs(v - round(v)) < 1e-6 for v in vals) and min(steps_) >= 1
                          and 5 <= vals[-1] <= 12 and sorted(steps_)[len(steps_) // 2] == 1)

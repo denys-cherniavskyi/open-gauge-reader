@@ -110,7 +110,7 @@ class Head(nn.Module):
     def peak(self, f: mx.array, k: int = 3, r: int = 2) -> mx.array:
         """Points as __call__, but point k from the strongest cell's (2r+1)^2
         neighbourhood instead of the whole map's mean: with two pointers the map
-        has two peaks and its mean falls between them (25.11, marker_errors.py)."""
+        has two peaks and its mean falls between them (seen on generated dials with set-point markers)."""
         w = np.array(self.cell_probs(f))
         out = np.array(self(f))
         for b in range(w.shape[0]):

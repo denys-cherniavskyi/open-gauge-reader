@@ -6,13 +6,18 @@ Sets are told apart by their answers: MeasureBench (hit_rounded), the drawn
 set and RPM-10K (error as a share of the scale span; thresholds 2% and 5%
 for drawn, 1/2/5/10% for RPM-10K). No answer counts as wrong.
 
-usage: paired.py runs/<A> runs/<B>
+usage: paired.py <run A> <run B>   (folders with answers.jsonl)
 """
 
 from __future__ import annotations
 
-import json
 import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "src"))  # the reader lives in src/
+
+import argparse
+import json
 from pathlib import Path
 
 
@@ -31,9 +36,13 @@ def checks(r):
 
 
 def main() -> None:
-    a, b = load(sys.argv[1]), load(sys.argv[2])
+    ap = argparse.ArgumentParser(description="two runs of the same set side by side, photo by photo")
+    ap.add_argument("run_a")
+    ap.add_argument("run_b")
+    args = ap.parse_args()
+    a, b = load(args.run_a), load(args.run_b)
     ids = [i for i in a if i in b]
-    print(f"{Path(sys.argv[1]).name} vs {Path(sys.argv[2]).name}: {len(ids)} photos in both")
+    print(f"{Path(args.run_a).name} vs {Path(args.run_b).name}: {len(ids)} photos in both")
     for name in checks(a[ids[0]]):
         ra = [checks(a[i])[name] for i in ids]
         rb = [checks(b[i])[name] for i in ids]

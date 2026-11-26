@@ -1,7 +1,6 @@
 """A new head: where on the cut-out dial are the printed scale numbers.
 
-Why: on real photos the scale is mostly lost at the numbers (HISTORY.md, steps
-16-17): numbers of the scale are missed, and foreign numbers from labels
+Why: on real photos the scale is mostly lost at the numbers: numbers of the scale are missed, and foreign numbers from labels
 ("CLASS 2.5", "BP - 670") get in. This head marks, for every cell of the
 32x32 grid of the frozen SigLIP features, whether a scale number is printed
 there. The reader can then (1) keep only the recognised numbers that sit on a
@@ -19,7 +18,7 @@ Second head trained on the same features: the needle line. It marks the
 cells the needle crosses from the pivot to the tip (the tail and counterweight
 are not marked). The needle direction is then the angle at which a ray from
 the pivot gathers most marked cells: it rests on the whole needle, not on one
-tip point (HISTORY.md: on real photos the tip lands on counterweights, second
+tip point (on real photos the tip lands on counterweights, second
 pointers, text).
 
 usage: train_numbers.py --out runs/<name> [--sources meter synth synth2] [--epochs 60] [--limit N]
@@ -188,7 +187,7 @@ def score(head, f, centres, threshold: float = 0.3, reach: float = 16.0):
     """Recall and precision of found numbers against the true number centres
     (512-px cut-out), a match within `reach` px (one grid cell), one-to-one.
 
-    Until 24.11 the true centres were taken as peaks of the target map above
+    At first the true centres were taken as peaks of the target map above
     0.99; a number not centred in a cell never reaches 0.99, so the true set
     was nearly empty and both figures were meaningless."""
     probs = np.array(mx.sigmoid(head(f)))

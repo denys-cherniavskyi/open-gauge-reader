@@ -18,6 +18,11 @@ usage: rpm_read.py --split test|train --out runs/<name> [--dial ...] [--points4 
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "src"))  # the reader lives in src/
+
 import argparse
 import re
 import json
@@ -63,7 +68,8 @@ def main() -> None:
     ap.add_argument("--needle")
     ap.add_argument("--reader")
     ap.add_argument("--reader-mode", default="fixes", choices=("fixes", "plus", "both", "only"))
-    ap.add_argument("--tipwin", help="tip-window head (N6)")
+    ap.add_argument("--tipwin", help="tip-window head")
+    ap.add_argument("--router", help="the router's folder (router.json)")
     ap.add_argument("--tipwin-rule", default="strongest", choices=("strongest", "weighted"), help="which window mark moves the tip")
     ap.add_argument("--scale-filter", default="none", choices=("none", "row"), help="keep only numbers on one scale row")
     ap.add_argument("--mult-rule", default="v1", choices=("v1", "v2"), help="v2: wider x1000 spellings (mult_rule.py)")
@@ -88,7 +94,7 @@ def main() -> None:
         labels = labels[: args.limit]
     if not labels:
         raise SystemExit("no photos to read: check the labels and the images folder")
-    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "reader_mode", "tipwin", "tipwin_rule", "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds", "points4_tail") if getattr(args, k)}
+    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router", "reader_mode", "tipwin", "tipwin_rule", "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds", "points4_tail") if getattr(args, k)}
     # No fallback (0 right answers on real photos), no rotation check (speed).
     reader = GaugeReader(letterbox=True, fallback=False, rotations=(), **chosen)
     out = Path(args.out)

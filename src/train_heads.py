@@ -102,12 +102,12 @@ def synth2_rows(split: str, name: str = "synth2") -> list[dict]:
 
 
 # --hand-tip-only: hand labels teach only the pivot and the tip; their scale
-# ends become NaN and drop out of the loss (24.11: with ~170 photos the scale
+# ends become NaN and drop out of the loss (with ~170 photos the scale
 # ends broke the head - many quick "approved" ends, short or reversed sweeps).
 HAND_TIP_ONLY = False
 # --hand2-repeat: training windows per round-2/3 hand-labelled photo (each with its own
 # random cut-out shift). 4 by default; more gives the few real photos more weight next to
-# thousands of drawn dials (25.11: 50 photos x4 did not move MeasureBench, 218 -> 214).
+# thousands of drawn dials (50 photos x4 did not move MeasureBench: 218 -> 214 of 546).
 HAND2_REPEAT = 4
 
 
@@ -141,7 +141,7 @@ def hand_rows(split: str) -> list[dict]:
 
 def hand2_rows(split: str) -> list[dict]:
     """Round-2 open photos (data/labeling2): pivot and main-needle tip by hand -
-    the person's labels.json, plus labels_claude.json (Claude by eye, 25.11) for photos
+    the person's labels.json, plus labels_claude.json (Claude by eye) for photos
     the person has not labelled. Scale ends are not labelled there, so they are NaN.
     Same filters, split and repeats as hand_rows."""
     import hashlib
@@ -191,7 +191,7 @@ def rpmtip_rows(split: str) -> list[dict]:
 
 
 SOURCES = {"meter": meter_rows, "synth": synth_rows, "synth2": synth2_rows,
-           # 25.11: realistic set-point and drag pointers (synth_dials.py --real-markers), the main needle labelled
+           # realistic set-point and drag pointers (synth_dials.py --real-markers), the main needle labelled
            "synth3": lambda split: synth2_rows(split, "synth3"), "synth4": lambda split: synth2_rows(split, "synth4"),
            "synth5": lambda split: synth2_rows(split, "synth5"), "synth6": lambda split: synth2_rows(split, "synth6"), "rpm": rpm_rows, "hand": hand_rows, "hand2": hand2_rows, "rpmtip": rpmtip_rows}
 
@@ -293,7 +293,7 @@ def main() -> None:
         mx.random.seed(len(name))
         if args.init and name in ("points4", "dial"):
             # Fine-tune from a head that already works: from scratch the scale-end
-            # point sometimes collapses early and never recovers (24.11, F2/F3).
+            # point sometimes collapses early and never recovers.
             head.load_weights(args.init)
         k = 4 if name == "points4" else 7
         optimizer = optim.AdamW(learning_rate=args.lr, weight_decay=1e-4)

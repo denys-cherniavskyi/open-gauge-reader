@@ -2,7 +2,7 @@
 
 Why: the built-in text recognition skips lone short numbers on scales ("0 1 2
 3 4 5" on a panel meter came out as nothing) and loses decimal points ("2.5"
--> "25"); HISTORY.md, steps 16-17. This head is trained on exactly such
+-> "25"). This head is trained on exactly such
 labels.
 
 Input: a square window around the number, its side 0.2 x the dial face width,
@@ -14,7 +14,7 @@ query. Loss: cross-entropy over the slots.
 Labels: the generator writes every printed number's text and place (synth,
 synth2). Up to 3 numbers per dial for training (~10 000 windows).
 
-Real windows (backlog N9, build_reader_windows.py): with --real, teacher-
+Real windows (build_reader_windows.py): with --real, teacher-
 labelled windows from real photos join the training (repeated --real-repeat
 times; at most --real-cap per label text, so "1.0" does not drown the rest)
 and their valid part is reported too.

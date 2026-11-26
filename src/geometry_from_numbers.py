@@ -1,4 +1,4 @@
-"""Backlog N1: the pivot from the scale numbers instead of the points head.
+"""The pivot from the scale numbers instead of the points head.
 
 On real photos the number-map head finds scale numbers well, while the pivot
 and tip from the points head are often off. Printed scale numbers sit on an

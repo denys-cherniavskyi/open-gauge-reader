@@ -1,10 +1,10 @@
-"""Points head with the last layers of the vision encoder trained too (26.11, night plan,
-idea 1: train the base too). FINDINGS 63: a hundred real labelled photos do not move
+"""Points head with the last layers of the vision encoder trained too: an experiment, not in
+the released build (docs/story.md, section 6.4). A hundred real labelled photos do not move
 the points head on the frozen encoder (it memorises them); the limit looks like the
 representation. Here the encoder is cut in two: the first layers stay frozen and their
 output is computed once per training cut-out (as the features are now); the last K
-layers, the final layer norm and the 4-point head learn together, from the F5 head
-(points-hand4) and the encoder's own weights.
+layers, the final layer norm and the 4-point head learn together, from the released
+4-point head and the encoder's own weights.
 
 Data, crops, jitter and targets as train_heads.py (--sources, --limit, --hand2-repeat);
 the loss as there (mean absolute error, unlabelled points NaN). Each epoch: median
@@ -69,7 +69,7 @@ class Tail(nn.Module):
 
 
 def distort(image: Image.Image, pts: np.ndarray, rng: random.Random):
-    """Shapes and looks seen often in real photos (26.11: shifts,
+    """Shapes and looks seen often in real photos (shifts,
     distortions, turns): turn (+-20 deg), tilt (perspective, corners moved up to 6%), then blur, noise,
     brightness / contrast and JPEG. pts: [k, 2] in 0-1 of the 512 cut-out; a point pushed
     outside the cut-out becomes NaN (left out of the loss)."""

@@ -25,6 +25,11 @@ usage: eval_measurebench.py --out runs/<name> [--limit N]
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "src"))  # the reader lives in src/
+
 import argparse
 import io
 import json
@@ -46,8 +51,8 @@ KINDS = (
 
 
 # The synthetic test split (rendered gauges, never looked at while building the reader): its
-# single-needle generators, by MeasureBench's own names, mapped to our kinds (26.11, release v1:
-# a clean check). Clocks, compasses, protractors, meters and the measuring cylinder are left out,
+# single-needle generators, by MeasureBench's own names, mapped to our kinds (a clean
+# check). Clocks, compasses, protractors, meters and the measuring cylinder are left out,
 # as on the real photos.
 SYNTH_KINDS = {"ammeter1": "ammeter", "ammeter2": "ammeter", "hygometer": "hygrometer", "lff_synthetic_pressure_gauge": "pressure_gauge",
                "lff_synthetic_weighing_scale": "weighing_scale", "pressure_gauge1": "pressure_gauge", "pressure_gauge3": "pressure_gauge",
@@ -131,11 +136,11 @@ def main() -> None:
     ap.add_argument("--points7")
     ap.add_argument("--router")
     ap.add_argument("--numbers", help="number-map head (number_marks.py); default: scale rules v2 alone")
-    ap.add_argument("--needle", help="needle-line head: pivot from the numbers, direction from the line (N2)")
+    ap.add_argument("--needle", help="needle-line head: pivot from the numbers, direction from the line")
     ap.add_argument("--router-real", help="router learnt on real photos (router_real.py)")
-    ap.add_argument("--reader", help="number-reader head (N9), with --reader-mode")
+    ap.add_argument("--reader", help="number-reader head, with --reader-mode")
     ap.add_argument("--reader-mode", default="fixes", choices=("fixes", "plus", "both", "only"))
-    ap.add_argument("--tipwin", help="tip-window head (N6)")
+    ap.add_argument("--tipwin", help="tip-window head")
     ap.add_argument("--tipwin-rule", default="strongest", choices=("strongest", "weighted"), help="which window mark moves the tip")
     ap.add_argument("--scale-filter", default="none", choices=("none", "row"), help="keep only numbers on one scale row")
     ap.add_argument("--mult-rule", default="v1", choices=("v1", "v2"), help="v2: wider x1000 spellings (mult_rule.py)")
@@ -172,7 +177,7 @@ def main() -> None:
             r = reader.read(p["path"])
             if args.question_hints and r["value"] is not None and "tachometer" in p["question"].lower() \
                     and (r.get("raw") or {}).get("multiplier", 1.0) in (1.0, None) and r["numbers_read"] and max(r["numbers_read"]) <= 12:
-                # The question names a tachometer: printed 0-12 means thousands of rpm (24.11: +13 right, 0 broken).
+                # The question names a tachometer: printed 0-12 means thousands of rpm (on MeasureBench: +13 right, none broken).
                 r["value"] *= 1000
                 r["numbers_read"] = [v * 1000 for v in r["numbers_read"]]
             step = step_of(r["numbers_read"])

@@ -1,7 +1,7 @@
 """Procedural dial generator: many different single-needle dials, exact labels.
 
 Why: the heads were trained on one drawn pressure gauge (Meter_Reading). Here
-every picture is a different dial: scale sweep (90 to 300 degrees), pivot in
+every picture is a different dial: scale sweep (80 to 310 degrees), pivot in
 the middle or low (meter-style sectors), range and step of the numbers (0-1.6,
 -1-9, 0-250, -40-120 ...), uneven printed numbers, small ticks, fonts, numbers
 inside or outside the tick ring, upright or turned along the scale, colour
@@ -14,8 +14,13 @@ learn (max_end, min_end = outer ends of the highest and lowest ticks, the
 pivot, the needle tip, and the low, second and high printed numbers), the face
 box, the value and the range, and every printed number with its place.
 
-usage: synth_dials.py --out data/synth --count 3000 [--seed 0] [--workers 6]
-       [--panel-share 0.0] [--second-needle-share 0.0] [--append]  (append: add to the existing splits)
+Fonts: --fonts takes a folder of .ttf/.otf files (or a comma-separated list). Without it the
+generator uses the system's fonts: the macOS list below (the one the released weights were trained
+with), else common Linux or Windows fonts, else Pillow's built-in font. Any font works; open ones
+(SIL OFL, Apache, Ubuntu Font Licence) let you publish the pictures too.
+
+usage: synth_dials.py --out data/synth --count 3000 [--seed 0] [--workers 6] [--fonts DIR]
+       [--panel-share 0.0] [--second-needle-share 0.0] [--real-markers] [--append]  (append: add to the existing splits)
 """
 
 from __future__ import annotations
@@ -45,10 +50,50 @@ _FONT_FILES = [
     "/System/Library/Fonts/Supplemental/GillSans.ttc", "/System/Library/Fonts/Optima.ttc",
     "/System/Library/Fonts/Supplemental/Impact.ttf", "/System/Library/Fonts/SFCompact.ttf",
 ]
-FONTS = [f for f in _FONT_FILES if Path(f).exists()]
+_OTHER_SYSTEMS = [  # tried when none of the macOS fonts is there
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans*.ttf", "/usr/share/fonts/truetype/liberation*/Liberation*.ttf",
+    "/usr/share/fonts/truetype/noto/NotoSans-*.ttf", "/usr/share/fonts/truetype/freefont/FreeSans*.ttf",
+    "/usr/share/fonts/truetype/ubuntu/Ubuntu-*.ttf", "/usr/share/fonts/dejavu*/DejaVuSans*.ttf",
+    "/usr/share/fonts/liberation*/Liberation*.ttf", "C:/Windows/Fonts/arial*.ttf", "C:/Windows/Fonts/tahoma*.ttf",
+    "C:/Windows/Fonts/times*.ttf", "C:/Windows/Fonts/georgia*.ttf", "C:/Windows/Fonts/impact.ttf",
+    "C:/Windows/Fonts/cour*.ttf", "C:/Windows/Fonts/verdana*.ttf",
+]
+
+
+def find_fonts(spec: str | None = None) -> list[str]:
+    """Font files for the dial text: `spec` (a folder or a comma-separated list), else the system's."""
+    if spec:
+        paths = [Path(s) for s in spec.split(",")]
+        files = [str(f) for p in paths for f in (sorted(p.glob("*.[ot]t[fc]")) if p.is_dir() else [p]) if f.exists()]
+        if not files:
+            raise SystemExit(f"no .ttf/.otf/.ttc fonts in {spec}")
+        return files
+    mac = [f for f in _FONT_FILES if Path(f).exists()]
+    if mac:
+        return mac
+    import glob
+    return sorted({f for pat in _OTHER_SYSTEMS for f in glob.glob(pat)})
+
+
+FONTS = find_fonts()  # empty -> Pillow's built-in font (see load_font)
+
+
+def set_fonts(files: list[str]) -> None:
+    global FONTS
+    FONTS = files
+
+
+def font_file(rng: random.Random) -> str | None:
+    """A random font of the set (drawn before the size, as the released weights' data was), or None."""
+    return rng.choice(FONTS) if FONTS else None
+
+
+def load_font(file: str | None, size: int):
+    """The font at this size; Pillow's own scalable font when there are no font files."""
+    return ImageFont.truetype(file, size) if file else ImageFont.load_default(size=size)
 UNITS = ["bar", "psi", "MPa", "kPa", "kgf/cm²", "°C", "°F", "V", "A", "mA", "kV", "km/h", "MPH",
          "x1000 r/min", "RPM", "%RH", "mmHg", "inHg", "mbar", "kg", "W", "Hz", "µA", ""]
-OTHER_TEXT = ["MANOMETER", "PRESSURE", "Cl. 1.6", "Cl. 2.5", "EN 837-1", "WIKA-like", "DN63", "DN100",
+OTHER_TEXT = ["MANOMETER", "PRESSURE", "Cl. 1.6", "Cl. 2.5", "EN 837-1", "GAUGE", "DN63", "DN100",
               "TEMP", "AMPERE", "VOLT", "Made in", "No. 4521", "1.5", "IP65", "OIL", "WATER", "GAS", "AIR"]
 
 
@@ -227,7 +272,7 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
         r = r_out if rng.random() < 0.6 else r_in + major_len * 0.4
         d.arc((p[0] - r, p[1] - r, p[0] + r, p[1] + r), a0 - 90, a1 - 90, fill=ink + (255,), width=width)
     major_w = int(width * rng.choice([1.5, 2, 2.5]))
-    ticks = []  # [value, major, outer end, inner end] for the labels (backlog N8)
+    ticks = []  # [value, major, outer end, inner end] for the labels
     for i in range(len(values) - 1):
         for j in range(minor):
             v = values[i] + (values[i + 1] - values[i]) * j / minor
@@ -246,7 +291,7 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
     spacing = r_out * math.radians(sweep) / max(1, len(values) - 1)
     widest = max(len(t) for t in scale["printed"])
     font_px = min(font_px, 0.6 * spacing, 0.85 * spacing / (0.62 * widest))
-    font = ImageFont.truetype(rng.choice(FONTS), max(10, int(font_px)))
+    font = load_font(font_file(rng), max(10, int(font_px)))
     turned = rng.random() < 0.15
     gap = rf * rng.uniform(0.03, 0.07)
     label_points = []
@@ -269,7 +314,7 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
     if rng.random() < 0.15 and not labels_outside and py == 0:
         factor = rng.choice([14.5, 0.1, 10, 1.8])
         r2 = r_in - gap * 2 - font_px * 2.2
-        f2 = ImageFont.truetype(rng.choice(FONTS), max(10, int(font_px * 0.7)))
+        f2 = load_font(font_file(rng), max(10, int(font_px * 0.7)))
         red = (200, 30, 30)
         for i, v in enumerate(values[:: max(1, len(values) // 4)]):
             phi = angle_of(v)
@@ -280,7 +325,8 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
             d.text((x - (bx[0] + bx[2]) / 2, y - (bx[1] + bx[3]) / 2), text, font=f2, fill=red + (255,))
 
     # Units and other text near the pivot.
-    small = ImageFont.truetype(rng.choice(FONTS), max(10, int(font_px * rng.uniform(0.6, 1.1))))
+    small_file = font_file(rng)
+    small = load_font(small_file, max(10, int(font_px * rng.uniform(0.6, 1.1))))
     texts = [rng.choice(UNITS)] + rng.sample(OTHER_TEXT, rng.randint(0, 2))
     for k, text in enumerate(t for t in texts if t):
         side = 1 if py == 0 else -1
@@ -560,12 +606,15 @@ def main() -> None:
     ap.add_argument("--second-needle-share", type=float, default=0.0, help="share of dials with a second pointer")
     ap.add_argument("--real-markers", action="store_true", help="needle and pointer colours as on real gauges: dark main needle, red/orange set-point or drag pointers, one or two, a drag pointer often just past the needle")
     ap.add_argument("--append", action="store_true")
+    ap.add_argument("--fonts", help="folder of .ttf/.otf fonts (or a comma-separated list); default: the system's")
     args = ap.parse_args()
+    fonts = find_fonts(args.fonts)
+    print(f"{len(fonts)} fonts" if fonts else "no font files found: Pillow's built-in font", flush=True)
     out = Path(args.out)
     (out / "images").mkdir(parents=True, exist_ok=True)
     jobs = [(i, args.seed, str(out), args.panel_share, args.second_needle_share, args.real_markers) for i in range(args.count)]
     rows = []
-    with Pool(args.workers) as pool:
+    with Pool(args.workers, initializer=set_fonts, initargs=(fonts,)) as pool:
         for n, row in enumerate(pool.imap(work, jobs, chunksize=8), 1):
             rows.append(row)
             if n % 100 == 0 or n == len(jobs):

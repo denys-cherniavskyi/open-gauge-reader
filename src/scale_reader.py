@@ -35,8 +35,8 @@ _RAPID = None
 
 def run_ocr(paths: list[Path]) -> dict[str, list[dict]]:
     """Text with boxes for many images in one call of the OCR tool. GAUGE_OCR=rapid: RapidOCR
-    (open, tools/ocr_rapid.py in .venv-ocr; 26.11, release v1: on 546 MeasureBench dials its
-    numbers read 191 right against 159 for macOS Vision, same pivot and tip), one process kept."""
+    (open, tools/ocr_rapid.py in .venv-ocr; on 546 MeasureBench dials its numbers alone read
+    191 right against 159 for macOS Vision, same pivot and tip), one process kept."""
     import os
     if os.environ.get("GAUGE_OCR") == "rapid":
         global _RAPID
@@ -134,7 +134,7 @@ def read(center, tip, found) -> float | None:
 
 # ---------------------------------------------------------------- rules v2
 # Chosen on real photos (MeasureBench) after reading the stored text
-# recognition of ammeters (HISTORY.md, step 16): on panel meters the numbers
+# recognition of ammeters: on panel meters the numbers
 # sit above the arc, at 1.1-1.4 x the scale radius; labels such as
 # "BP - 670", "CLASS 2.5", "SD- 50" put foreign numbers inside the ring.
 

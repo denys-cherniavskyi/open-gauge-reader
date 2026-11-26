@@ -1,0 +1,29 @@
+#!/bin/bash
+# Every number of the README with the released weights, one run after another (about 10 s a photo
+# with five reads: some 4 hours for all of it on an M-series Mac). Run from the repository root, after
+# putting the data in data/ (evaluation/README.md). Results go to results/.
+#   bash evaluation/reproduce.sh            all of it
+#   LIMIT=5 bash evaluation/reproduce.sh    a quick check on 5 photos of each set
+set -euo pipefail
+cd "$(dirname "$0")/.."
+PY=${PY:-.venv/bin/python}
+export GAUGE_OCR=${GAUGE_OCR:-rapid}
+export GAUGE_OCR_PYTHON=${GAUGE_OCR_PYTHON:-$PWD/.venv-ocr/bin/python}
+LIMIT=${LIMIT:-0}
+W=weights
+F="--dial $W/dial.safetensors --points4 $W/points4.safetensors --points7 $W/points7.safetensors
+   --numbers $W/numbers.safetensors --needle $W/needle.safetensors --tipwin $W/tipwin.safetensors --tipwin-rule weighted
+   --reader $W/reader.safetensors --reader-mode both --scale-filter row --mult-rule v2 --n2-guard 90
+   --tach $W/tachometer.json --radius-tol 0.25 --tip-ring 0.6 --vote 5 --router $W/router"
+
+echo "== MeasureBench, real photos, 546 single-needle dials"
+$PY evaluation/eval_measurebench.py --letterbox --no-fallback $F --limit "$LIMIT" --out results/measurebench-real
+echo "== MeasureBench, synthetic split, 330 single-needle dials"
+$PY evaluation/eval_measurebench.py --split synthetic_test --letterbox --no-fallback $F --limit "$LIMIT" --out results/measurebench-synthetic
+echo "== drawn gauges, Meter_Reading test, 302 frames"
+$PY evaluation/eval_drawn.py $F --limit "$LIMIT" --out results/drawn
+echo "== RPM-10K, the first 600 test photos"
+RPM_LIMIT=600; [ "$LIMIT" != 0 ] && RPM_LIMIT=$LIMIT
+$PY evaluation/rpm_read.py --split test $F --limit "$RPM_LIMIT" --out results/rpm600
+echo "== the same questions as Gemini 2.5 Pro and GPT-5"
+$PY evaluation/compare_vlms.py --real results/measurebench-real --synth results/measurebench-synthetic --out results/compare

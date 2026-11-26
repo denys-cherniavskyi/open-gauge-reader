@@ -1,4 +1,4 @@
-"""Backlog N6: find the needle tip again on an enlarged window.
+"""Find the needle tip again on an enlarged window.
 
 Why: with the pivot and tip a person put, 3.6 times more readings are within
 1% of the scale (runs/2026-11-24_ceiling-points.json); the tip matters most.
@@ -14,7 +14,7 @@ clipped to stay inside the window), like the first head's errors.
 
 Data: generated dials (synth, synth2, synth3: the tip is known).
 
---point center trains the same head for the pivot (backlog N6b): with a
+--point center trains the same head for the pivot: with a
 person's tip, a person's pivot as well doubled the readings within 1%.
 
 usage: train_tipwin.py --out runs/<name> [--point tip|center] [--epochs 40] [--limit N]
@@ -92,7 +92,7 @@ def hand_items(labels_path: Path, point: str, prefixes: str = "rco"):
         # Two scales: the pivot and tip are still right, kept (~40% of open photos).
         # "Hard to see" is dropped: on those the tip was often guessed or the
         # model's guess approved (a tiled wall, a blood-pressure cuff; checked by
-        # eye 24.11), and that made the window worse on all three sets.
+        # eye), and that made the window worse on all three sets.
         flags = lab.get("flags", {})
         if lab.get("status") not in ("approved", "corrected") or flags.get("not_single") or flags.get("unclear"):
             continue

@@ -9,6 +9,11 @@ usage: eval_drawn.py --out runs/<name> [head options as eval_measurebench.py]
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "src"))  # the reader lives in src/
+
 import argparse
 import json
 from pathlib import Path
@@ -23,7 +28,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True)
     ap.add_argument("--limit", type=int, default=0)
-    for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router_real", "tipwin"):
+    for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router", "router_real", "tipwin"):
         ap.add_argument("--" + k.replace("_", "-"))
     ap.add_argument("--reader-mode", default="fixes", choices=("fixes", "plus", "both", "only"))
     ap.add_argument("--tipwin-rule", default="strongest", choices=("strongest", "weighted"))
@@ -41,7 +46,7 @@ def main() -> None:
     ap.add_argument("--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring")
     ap.add_argument("--vote", type=int, default=1, help="read N times with the dial box slightly changed, answer with the median read")
     args = ap.parse_args()
-    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router_real", "tipwin") if getattr(args, k)}
+    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router", "router_real", "tipwin") if getattr(args, k)}
     if args.reader:
         chosen["reader_mode"] = args.reader_mode
     if args.tipwin:

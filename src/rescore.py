@@ -3,7 +3,7 @@ without running any model: everything needed is stored per photo in the run's
 answers.jsonl ("raw": both heads' points, all OCR text, fallback reads, the
 rotation self-check).
 
-Ideas tried here (notes/borrowed-ideas.md, ideas 1 and 2):
+Ideas tried here (borrowed from related work, see docs/story.md, section 2):
   ring    how far out from the pivot printed numbers are looked for:
           1.05 x scale radius (as the reader does) or wider - on panel meters
           the numbers sit above the arc, outside the tick ring
@@ -144,7 +144,10 @@ def hit(value, intervals):
 
 
 def main() -> None:
-    run = Path(sys.argv[1])
+    import argparse
+    ap = argparse.ArgumentParser(description="re-score a finished real-photo run with other scale rules and router signals")
+    ap.add_argument("run", help="a folder with answers.jsonl (eval_measurebench.py output)")
+    run = Path(ap.parse_args().run)
     rows = [json.loads(l) for l in (run / "answers.jsonl").read_text().splitlines() if l.strip()]
     rows = [r for r in rows if r.get("raw")]
     out = {"run": str(run), "photos": len(rows), "scale_rules": {}, "router": {}}

@@ -1,4 +1,4 @@
-"""Backlog N9: teacher labels for the number reader on real photos.
+"""Teacher labels for the number reader on real photos.
 
 The teacher is the built-in text recognition, but only where its numbers
 form a believable printed scale: their angle around the pivot grows evenly

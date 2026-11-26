@@ -67,9 +67,9 @@ were there first. What each line of work did, and what we took from it:
 | Milana et al. (GAUREAD), Sensors 2022 [6] | Tesseract reads numbers, number-to-angle line with outlier rejection | 1.4% of full scale head-on | 5–8.5% at 40–50° tilt | the line fit; Tesseract was far worse for us than macOS Vision or RapidOCR |
 | uhyon/mv2npp-gauge-reading 2026 [7] | YOLO11s-pose on 7 points, homography, OCR for the range, RETAKE when three runs (straight and ±25°) disagree | 1.36% mean error on 262 MeterFL photos with a known range, 12% retakes | on MeasureBench, 16% even with the range given (42 photos, as reported) | rotation agreement as a router feature (small gain); their hand-checked ranges for 46 MeasureBench photos to tell point errors from number errors; we vote over box shifts instead |
 | Yang, Xie, Zisserman, CVPR 2022 [8] (clocks) | synthetic clocks + homography + STN + pseudo-labels from video | COCO clocks 12.2% (synthetic only) → 82.9% with pseudo-labels | — | pseudo-labelling: with our weak teacher it hurt (15.9% → 12.6%); clocks as a second task failed for us (§6.3) |
-| Mueez et al. 2026 [10] | Qwen2.5-VL-7B with QLoRA, direct reading | within 2% / 5% of the scale: 64.3% / 96.0% on Endava synthetic, 60.5% / 79.1% on 43 industrial photos | does not transfer to held-out datasets; high-confidence errors | the closest numbers in our measure (Fig. 3) |
-| TriSCA, Hu et al. 2026 [9] | Qwen3-VL-4B fine-tuned on 600k synthetic and 1,273 real samples | MeasureBench dials 12.0% → 28.5% | — | the closest model of a small class on MeasureBench (Fig. 6) |
-| DialBench, Wang et al. 2025 [2] | RPM-10K (10,730 industrial photos) and MRLM, a VLM with physical relation injection | 62.4% within 1% after training on RPM-10K | in their words, it "struggles to predict well on meter images it has never seen before" | our third test set, never trained on (Fig. 7) |
+| Mueez et al. 2026 [10] | Qwen2.5-VL-7B with QLoRA, direct reading | within 2% / 5% of the scale: 64.3% / 96.0% on Endava synthetic, 60.5% / 79.1% on 43 industrial photos | does not transfer to held-out datasets; high-confidence errors | the closest numbers in our measure (Fig. 4) |
+| TriSCA, Hu et al. 2026 [9] | Qwen3-VL-4B fine-tuned on 600k synthetic and 1,273 real samples | MeasureBench dials 12.0% → 28.5% | — | the closest model of a small class on MeasureBench (Fig. 7) |
+| DialBench, Wang et al. 2025 [2] | RPM-10K (10,730 industrial photos) and MRLM, a VLM with physical relation injection | 62.4% within 1% after training on RPM-10K | in their words, it "struggles to predict well on meter images it has never seen before" | our third test set, never trained on (Fig. 8) |
 
 MeasureBench [1] also reports reinforcement fine-tuning (GRPO) on synthetic gauges: Qwen2.5-VL-7B goes
 from 14.6% to 19.7% on real photos. Newer large models do better than the ones above: the MeasureBench
@@ -117,7 +117,10 @@ question, which is part of the benchmark's input) adds the unit; it is not in th
 **Training data.** goodcoffee/Meter_Reading [13] (1,198 drawn frames, Apache-2.0); our generator of
 round gauges and panel meters (scale span 80–310°, ranges and uneven printed numbers, 20 fonts, coloured
 zones, second scales and needles, glare, blur, tilt; the first batch had 4,200 dials); and open photos
-labelled by a person. Nothing was trained on MeasureBench or RPM-10K.
+labelled by a person. Nothing was trained on MeasureBench or RPM-10K. The generator is released
+with the code and redraws the batches the weights learnt from (Fig. 3).
+
+![Figure 3. Dials from the generator, with the labels it writes: green pivot, red needle tip, blue scale ends; the value is exact. Drawn here with open fonts.](figures/generated.jpg)
 
 ## 4. Two attempts before the pipeline
 
@@ -132,11 +135,11 @@ of 12 with the causal mask. The same bug was reported upstream for another model
 ### 4.2 The split pipeline on one drawn gauge
 
 With exact points, geometry alone reads 98.7% of the drawn test set within 2% of the scale. With every
-step learnt, from the raw frame: 74.5% within 2%, 88.1% within 5%, 0.6 s per frame (Fig. 3). A router on
+step learnt, from the raw frame: 74.5% within 2%, 88.1% within 5%, 0.6 s per frame (Fig. 4). A router on
 11 self-checks separates right from wrong answers with AUC 0.789; answering on 80% of frames, 83.9% are
 right within 2%.
 
-![Figure 3. Drawn gauges: one model trained to answer directly against the split pipeline.](figures/rivals-drawn.png)
+![Figure 4. Drawn gauges: one model trained to answer directly against the split pipeline.](figures/rivals-drawn.png)
 
 ## 5. Experiments
 
@@ -187,7 +190,7 @@ questions, in three categories:
 | synthetic split, single-needle dials (330), never looked at while building | value right | **186 (56.4%)** | 87 (26.4%) | 56 (17.0%) |
 | real photos, all dial questions (711) | value and unit right | **232 (32.6%)** | 224 (31.5%) | 130 (18.3%) |
 
-![Figure 4. The same MeasureBench questions for all three systems, scored with the benchmark's rule.](figures/same-questions.png)
+![Figure 5. The same MeasureBench questions for all three systems, scored with the benchmark's rule.](figures/same-questions.png)
 
 On the 546 real single-needle photos the reader is right where Gemini 2.5 Pro is wrong on 141 photos, and
 the other way round on 88 (paired sign test, p < 0.001). On the synthetic split the gap is wider: 121
@@ -199,11 +202,11 @@ Two caveats. The reader's rules were chosen while looking at its misses on the r
 numbers favour it; the synthetic split is the clean comparison. And the comparison is with the models
 the benchmark published answers for; newer large models score higher overall (§2).
 
-By instrument kind (Fig. 5), the reader is ahead on pressure gauges (43% against 22%), ammeters, scales
+By instrument kind (Fig. 6), the reader is ahead on pressure gauges (43% against 22%), ammeters, scales
 and blood pressure gauges, close on speedometers and thermometers, and far behind on fuel gauges: 0 of
 14 against Gemini's 11. A fuel gauge has "E", "½" and "F" instead of numbers, and the reader needs numbers.
 
-![Figure 5. By instrument kind, on the same 546 real single-needle photos.](figures/by-kind.png)
+![Figure 6. By instrument kind, on the same 546 real single-needle photos.](figures/by-kind.png)
 
 The clean check by kind: wind gauges 29 of 30, ammeters 41 of 60, pressure gauges 71 of 120, scales 34 of
 60, voltmeters 11 of 30, hygrometers 0 of 30: that generator draws a humidity and a temperature scale on
@@ -211,12 +214,12 @@ one dial, and the reader mixes them.
 
 Against more models on the 711 dial questions, from the MeasureBench and TriSCA papers:
 
-![Figure 6. MeasureBench, 711 dial questions: this reader next to the models reported in the MeasureBench and TriSCA papers.](figures/rivals-measurebench.png)
+![Figure 7. MeasureBench, 711 dial questions: this reader next to the models reported in the MeasureBench and TriSCA papers.](figures/rivals-measurebench.png)
 
 **Other sets.** Drawn gauges: 90.7% within 2%, 96.7% within 5%. RPM-10K, first 600: 16.2% within 1%,
 27.0% within 2%, 41.7% within 5%.
 
-![Figure 7. RPM-10K, within 1% of the scale: this reader (never trained on RPM-10K) next to the models in the DialBench paper.](figures/rivals-rpm.png)
+![Figure 8. RPM-10K, within 1% of the scale: this reader (never trained on RPM-10K) next to the models in the DialBench paper.](figures/rivals-rpm.png)
 
 **Open text recognition.** With macOS Vision instead of RapidOCR: 247 of 546 (one more) and 178 of 330 on
 the clean check (eight fewer). RapidOCR alone reads more scales than macOS Vision (191 vs 159 of 546), but
@@ -235,9 +238,9 @@ right on 334 (61%). The reader wins where the needle and the numbers are clear b
 number. It loses where there are no numbers to read (fuel gauges), where a multiplier is printed small,
 where two scales share the dial, and on near misses of one division.
 
-![Figure 8. The reader right, Gemini 2.5 Pro wrong. The panel on each photo shows the true value and each system's answer; credits under each photo.](figures/examples-ours-right.jpg)
+![Figure 9. The reader right, Gemini 2.5 Pro wrong. The panel on each photo shows the true value and each system's answer; credits under each photo.](figures/examples-ours-right.jpg)
 
-![Figure 9. Gemini 2.5 Pro right, the reader wrong; credits under each photo.](figures/examples-gemini-right.jpg)
+![Figure 10. Gemini 2.5 Pro right, the reader wrong; credits under each photo.](figures/examples-gemini-right.jpg)
 
 ### 6.2 Where the misses are
 
@@ -282,14 +285,14 @@ dial box; 277 also have the scale ends, the lowest and highest numbers and the r
 like a MeasureBench image (perceptual hash), and the Commons files MeasureBench took, were removed.
 
 **Labelling.** Round one: 300 photos pre-labelled by the reader; a person checked each in a web page and
-dragged the wrong points (Fig. 10). The page keeps a streak and gives ranks, from Trainee to Chief
+dragged the wrong points (Fig. 11). The page keeps a streak and gives ranks, from Trainee to Chief
 Metrologist. Rounds two and three: photos screened (is it an analog gauge of the named kind?), then
 labelled partly by the person and partly by Claude by eye, blind (no model pre-labels and no human labels
 in view), from a pixel grid over the photo and zoomed windows around the pivot and the tip. On photos the
 person had labelled and Claude had not seen, the needle direction agreed within 0.1–4.5°. 325 photos are
 labelled by the person, 433 by Claude, with Claude's confidence per photo.
 
-![Figure 10. The labelling page: Enter approves the marks, or drag the wrong one. Photo in the screenshot: "Manometer mit CO2 Flasche" by Lupus in Saxonia, CC BY-SA 4.0.](figures/labeling-page.png)
+![Figure 11. The labelling page: Enter approves the marks, or drag the wrong one. Photo in the screenshot: "Manometer mit CO2 Flasche" by Lupus in Saxonia, CC BY-SA 4.0.](figures/labeling-page.png)
 
 ## 8. Discussion: one small base, many heads
 
