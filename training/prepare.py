@@ -16,6 +16,11 @@ usage: prepare.py [--source data/Meter_Reading] [--out data/sft] [--valid 100] [
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import json
 import random
@@ -23,6 +28,7 @@ import re
 from pathlib import Path
 
 from PIL import Image
+from geometry import crop_box  # noqa: E402,F401
 
 QUESTION = "What is the reading on this gauge? Answer with the number only."
 _NUMBER = re.compile(r"[-+]?\d+(?:\.\d+)?")
@@ -46,16 +52,6 @@ def fix_test_images(train: list[dict], test: list[dict], source: Path) -> int:
         fixed += 1
     return fixed
 
-
-def crop_box(
-    face_bbox: list[float], width: int, height: int, margin: float = 0.12
-) -> tuple[int, int, int, int]:
-    """Square box around the dial face ([x, y, w, h]) with a margin, kept inside the image."""
-    x, y, w, h = face_bbox
-    side = min(max(w, h) * (1 + margin), width, height)
-    left = min(max(x + w / 2 - side / 2, 0), width - side)
-    top = min(max(y + h / 2 - side / 2, 0), height - side)
-    return round(left), round(top), round(left + side), round(top + side)
 
 
 def crop_to_dial(image: Image.Image, face_bbox: list[float], margin: float = 0.12) -> Image.Image:

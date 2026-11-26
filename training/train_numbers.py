@@ -26,6 +26,11 @@ usage: train_numbers.py --out runs/<name> [--sources meter synth synth2] [--epoc
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import json
 import random
@@ -42,24 +47,11 @@ from mlx_vlm import load
 from PIL import Image
 from prepare import crop_box
 from train_heads import jittered
+from heads import NumberMap, _ray_sum, needle_angle, peaks  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGMA = 0.8
 
-
-class NumberMap(nn.Module):
-    def __init__(self, dims: int = 768, hidden: int = 256):
-        super().__init__()
-        self.proj = nn.Linear(dims, hidden)
-        self.mix = nn.Conv2d(hidden, hidden, kernel_size=3, padding=1)
-        self.out = nn.Linear(hidden, 1)
-
-    def __call__(self, f: mx.array) -> mx.array:
-        """[B, 1024, 768] -> [B, 32, 32] logits."""
-        b = f.shape[0]
-        h = nn.gelu(self.proj(f.astype(mx.float32))).reshape(b, GRID, GRID, -1)
-        h = nn.gelu(self.mix(h)) + h
-        return self.out(h)[..., 0]
 
 
 def target_map(centres) -> np.ndarray:
@@ -81,50 +73,6 @@ def needle_map(center, tip) -> np.ndarray:
     d2 = (xs - (ax + t * vx)) ** 2 + (ys - (ay + t * vy)) ** 2
     return np.exp(-d2 / (2 * 0.6**2)).astype(np.float32)
 
-
-def _ray_sum(prob, center, rs, a):
-    """Sum of the map along a ray, sampled with bilinear interpolation."""
-    gx = (center[0] + rs * np.cos(np.radians(a))) / 512 * GRID - 0.5
-    gy = (center[1] + rs * np.sin(np.radians(a))) / 512 * GRID - 0.5
-    ok = (gx >= 0) & (gx <= GRID - 1) & (gy >= 0) & (gy <= GRID - 1)
-    if not ok.any():
-        return 0.0
-    gx, gy = gx[ok], gy[ok]
-    x0, y0 = np.floor(gx).astype(int), np.floor(gy).astype(int)
-    x1, y1 = np.minimum(x0 + 1, GRID - 1), np.minimum(y0 + 1, GRID - 1)
-    fx, fy = gx - x0, gy - y0
-    v = (prob[y0, x0] * (1 - fx) * (1 - fy) + prob[y0, x1] * fx * (1 - fy)
-         + prob[y1, x0] * (1 - fx) * fy + prob[y1, x1] * fx * fy)
-    return float(v.sum())
-
-
-def needle_angle(prob: np.ndarray, center, length) -> float:
-    """Degrees (atan2 in cut-out pixels, y down) of the ray from the pivot that
-    gathers most of the marked cells between 15% and 100% of the needle length."""
-    rs = np.linspace(0.15, 1.0, 32) * max(length, 16.0)
-    coarse = np.arange(0.0, 360.0, 1.0)
-    best_a = coarse[int(np.argmax([_ray_sum(prob, center, rs, a) for a in coarse]))]
-    fine = np.arange(best_a - 1.0, best_a + 1.0, 0.05)
-    best_a = fine[int(np.argmax([_ray_sum(prob, center, rs, a) for a in fine]))]
-    return float(best_a % 360.0)
-
-
-def peaks(prob: np.ndarray, threshold: float = 0.3) -> list[tuple[float, float, float]]:
-    """(x, y in 512-px cut-out, score) at local maxima above the threshold,
-    refined by the weighted mean of the 3x3 neighbourhood."""
-    out = []
-    p = np.pad(prob, 1)
-    for y in range(GRID):
-        for x in range(GRID):
-            v = prob[y, x]
-            if v < threshold or v < p[y : y + 3, x : x + 3].max():
-                continue
-            w = p[y : y + 3, x : x + 3]
-            dy, dx = np.mgrid[-1:2, -1:2]
-            cx = x + 0.5 + float((w * dx).sum() / w.sum())
-            cy = y + 0.5 + float((w * dy).sum() / w.sum())
-            out.append((cx / GRID * 512, cy / GRID * 512, float(v)))
-    return out
 
 
 def meter_items(split):

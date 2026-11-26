@@ -102,7 +102,7 @@ about 0.5 GB) downloads from Hugging Face on first use.
 - About 10 s per photo with five votes on an M-series Mac.
 - The text recognition environment is found at `.venv-ocr/`, or set `GAUGE_OCR_PYTHON` to its
   Python. On a Mac, [Apple Vision](https://developer.apple.com/documentation/vision/recognizing-text-in-images)
-  can be used instead: `swiftc -O tools/ocr.swift -o tools/ocr`, then run with `GAUGE_OCR=vision`.
+  can be used instead: `swiftc -O reader/ocr/ocr.swift -o reader/ocr/ocr`, then run with `GAUGE_OCR=vision`.
 
 The value is read along the main (outer) scale and the main needle. The reader does not read the
 unit printed on the dial; the 711-question number above adds a unit step that is not in this
@@ -110,14 +110,16 @@ package.
 
 ## What is in this repository
 
+Every folder does one job and has its own README.
+
 | folder | what it is for | runs on these files alone? |
 |---|---|---|
 | `read.py`, `weights/` | read a photo (above) | yes |
+| [`reader/`](reader/README.md) | the reader's modules: everything `read.py` needs, nothing else | yes |
 | [`evaluation/`](evaluation/README.md) | reproduce every number of this README: `bash evaluation/reproduce.sh` | after downloading the data sets (how: its README) |
+| [`training/`](training/README.md) | train your own weights: `bash training/train_all.sh` downloads or draws the data, trains every head in order and writes a weights folder; its README goes step by step | after downloading the data (the script does it) |
 | [`generator/`](generator/README.md) | the dial generator: single-needle dials with exact labels, the batches the weights learnt from | yes |
 | [`labeling/`](labeling/README.md) | the labelling page: the reader proposes the points, a person approves or drags them | yes |
-| [`src/`](src/README.md) | the reader's modules and the training scripts, with the command each head was trained with | the reader yes; training needs data not included |
-| `tools/` | text recognition wrappers (RapidOCR; macOS Vision as an option) | yes |
 | `docs/` | the write-up ([story.md](docs/story.md)) and its figures | |
 
 ## The dial generator
@@ -160,7 +162,7 @@ Nothing was trained on MeasureBench (only measured) or on RPM-10K. Open photos: 
 and [Openverse](https://openverse.org/), free licences only; the photos MeasureBench took from Commons, and photos that look
 like a MeasureBench image, were left out.
 
-The exact training command of each head, and what data it needs: [src/README.md](src/README.md).
+Every head's training command, its data, and how close a retrained head gets to the released one: [training/README.md](training/README.md).
 
 ## Limitations
 
@@ -192,9 +194,14 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.2:** one folder per job: `reader/` (only what reading needs; the heads' definitions moved out of
+  the training scripts into `reader/heads.py`, the text recognition into `reader/ocr/`; the answers
+  unchanged) and `training/` instead of `src/` and `tools/`. Training goes step by step:
+  `training/train_all.sh` runs it all, the hand labels come from the dataset (`dataset_to_labeling.py`),
+  and `read.py` and `reproduce.sh` take your weights folder. The weights and the numbers are those of v1.
 - **v1.1:** the generator runs on any system with any fonts and has its own folder and README; the
   evaluation scripts have their own folder, take every weight path and come with `reproduce.sh`; every
-  script is described (`src/README.md`, with the training commands); comments no longer point to
+  script is described, with the training commands; comments no longer point to
   notes that are not in this repository. The weights and the numbers are those of v1.
 - **v1:** the first release.
 

@@ -39,18 +39,15 @@ from mlx_vlm import generate, load
 from mlx_vlm.prompt_utils import apply_chat_template
 from number_marks import multiplier, scale_numbers
 from PIL import Image
-from prepare import crop_box
+from geometry import crop_box
 from read_scale import BOX, QUESTION, choose_low, first_number
 from router import FEATURES
 from scale_reader import numbers_v2, numbers_with_confidence, read_v2, run_ocr
 from scale_reader import read as read_by_numbers
-from build_reader_windows import scale_row
+from scale_reader import scale_row
 from geometry import angle
 from geometry_from_numbers import believable, circle
-from train_fraction import pooled
-from train_reader import NumberReader, decode, window
-from train_numbers import NumberMap, needle_angle, peaks
-from train_tipwin import tip_window
+from heads import NumberMap, NumberReader, decode, needle_angle, peaks, pooled, tip_window, window
 
 DAY = "2026-11-23"
 
@@ -181,7 +178,7 @@ class GaugeReader:
         if points4_tail is not None:
             import json as _json
             from keypoints import Head as _Head
-            from train_tail import Tail
+            from heads import Tail
             where = Path(points4_tail)
             k = _json.loads((where / "log.json").read_text())["k"]
             self.tail = Tail(self.vision, k, _Head(points=4))
@@ -391,7 +388,7 @@ class GaugeReader:
         """Frozen features as encode(); with a trained tail the shared prefix is kept for _points4."""
         if self.tail is None:
             return encode(self.vision, image)
-        from train_tail import prefix
+        from heads import prefix
         h = prefix(self.vision, image, self._tail_k)[None]
         self._prefix = h
         x = h

@@ -10,6 +10,8 @@ from __future__ import annotations
 import re
 import statistics
 
+import numpy as np
+
 _NUMBER = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
 
 # A reading within 2% of the range is "read correctly"; 5% is "roughly right".
@@ -37,3 +39,16 @@ def summarize(rows: list[dict]) -> dict:
         hits = sum(1 for e in errors if e <= threshold)
         summary[f"within_{int(threshold * 100)}pct"] = round(hits / len(rows), 4)
     return summary
+
+
+def rounded(value, nums):
+    vals = sorted(set(nums))
+    gaps = [b - a for a, b in zip(vals, vals[1:]) if b > a]
+    if value is None or not gaps:
+        return value
+    q = float(np.median(gaps)) / 10
+    return round(round(value / q) * q, 6)
+
+
+def hit(value, intervals):
+    return value is not None and any(lo <= value <= hi for lo, hi in intervals)

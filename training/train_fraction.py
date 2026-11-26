@@ -23,6 +23,11 @@ usage: train_fraction.py --out runs/<name> [--sources meter synth synth2 rpm] [-
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import hashlib
 import json
@@ -40,6 +45,7 @@ from mlx_vlm import load
 from PIL import Image
 from prepare import crop_box
 from train_heads import jittered
+from heads import pooled  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 RPM_RUN = ROOT / "runs" / "2026-11-23_rpm-train-read"
@@ -63,11 +69,6 @@ class FractionHead(nn.Module):
         pooled = (w[..., None] * h).sum(axis=1)
         return mx.sigmoid(self.fc2(nn.gelu(self.fc1(pooled))))[..., 0]
 
-
-def pooled(vision, crop: Image.Image) -> mx.array:
-    f = encode(vision, crop)[0].reshape(32, 32, 768).astype(mx.float32)
-    f = f.reshape(16, 2, 16, 2, 768).mean(axis=(1, 3))
-    return f.astype(mx.float16)
 
 
 def share(value, low, high):

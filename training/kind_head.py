@@ -12,10 +12,15 @@ tachometers, and what the x1000 rule then does to the answers.
 The threshold is chosen on the open photos (cross-validated precision), not
 on MeasureBench.
 
-usage: kind_head.py --open-run <reader run over the open photos> --mb-run <MeasureBench run, to check only> --out <folder>
+usage: kind_head.py --open-run <reader run over the open photos> --out <folder> [--mb-run <MeasureBench run, to check only>]
 """
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
 import json
@@ -27,7 +32,7 @@ import numpy as np
 from full_pipeline import encode
 from mlx_vlm import load
 from PIL import Image
-from rescore import hit, rounded
+from metric import hit, rounded
 
 ROOT = Path(__file__).resolve().parent.parent
 TACH = re.compile(r"tacho|rev counter|drehzahl|\brpm\b|r/min|tachometer")
@@ -72,7 +77,7 @@ def auc(s, y):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--open-run", required=True, help="a reader run over the open photos (answers.jsonl)")
-    ap.add_argument("--mb-run", required=True)
+    ap.add_argument("--mb-run", help="a MeasureBench run (eval_measurebench.py), only to check the head; the weights do not depend on it")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     out = Path(args.out)
@@ -83,13 +88,13 @@ def main() -> None:
     open_rows = [json.loads(l) for l in (Path(args.open_run) / "answers.jsonl").read_text().splitlines() if l.strip()]
     open_rows = [r for r in open_rows if r["id"] in found and r["id"] not in near
                  and not ((labels.get(r["id"]) or {}).get("flags") or {}).get("not_single")]
-    mb_rows = [json.loads(l) for l in (Path(args.mb_run) / "answers.jsonl").read_text().splitlines() if l.strip()]
+    mb_rows = [json.loads(l) for l in (Path(args.mb_run) / "answers.jsonl").read_text().splitlines() if l.strip()] if args.mb_run else []
     model, _ = load("mlx-community/SmolVLM-256M-Instruct-bf16")
     vision = model.vision_model
     xo = np.stack([feature(vision, crop(ROOT / r["frame"], r["steps"]["dial_box"])) for r in open_rows])
     yo = np.array([1.0 if TACH.search((found[r["id"]].get("title", "") + " " + (found[r["id"]].get("query") or "")).lower()) else 0.0
                    for r in open_rows])
-    xm = np.stack([feature(vision, crop(ROOT / "data/MeasureBench/images" / f"{r['id']}.png", r["steps"]["dial_box"])) for r in mb_rows])
+    xm = np.stack([feature(vision, crop(ROOT / "data/MeasureBench/images" / f"{r['id']}.png", r["steps"]["dial_box"])) for r in mb_rows]) if mb_rows else None
     ym = np.array([1.0 if r["kind"] == "tachometer" else 0.0 for r in mb_rows])
     print(f"open photos {len(yo)} ({int(yo.sum())} tachometers by title); MeasureBench {len(ym)} ({int(ym.sum())} tachometers)", flush=True)
     # cross-validated scores on the open photos -> threshold for precision >= 0.8
@@ -106,11 +111,16 @@ def main() -> None:
     predict = fit(xo, yo)
     (out / "tachometer.json").write_text(json.dumps({**predict.params, "threshold": 0.5,
         "features": "mean and max of the SigLIP grid of the 512 dial cut-out"}) + "\n")
+    res = {"open_cv_auc": round(auc(cv, yo), 3), "threshold_from_open": round(thr, 3)}
+    if not mb_rows:
+        (out / "summary.json").write_text(json.dumps(res, indent=2) + "\n")
+        print(json.dumps(res, indent=2))
+        return
     pm = predict(xm)
     sel = pm >= thr
-    res = {"open_cv_auc": round(auc(cv, yo), 3), "threshold_from_open": round(thr, 3),
+    res.update({
            "mb_auc": round(auc(pm, ym), 3), "mb_flagged": int(sel.sum()),
-           "mb_flagged_tachometers": int((sel & (ym == 1)).sum()), "mb_tachometers": int(ym.sum())}
+           "mb_flagged_tachometers": int((sel & (ym == 1)).sum()), "mb_tachometers": int(ym.sum())})
     # the x1000 rule with the head instead of the question
     before = after = fixed = broke = 0
     for r, p in zip(mb_rows, pm):

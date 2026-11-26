@@ -17,6 +17,11 @@ usage: train_tail.py --out runs/<name> [--k 4] [--sources meter synth hand hand2
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import copy
 import json
@@ -35,37 +40,11 @@ from mlx.utils import tree_flatten
 from mlx_vlm import load
 from PIL import Image
 from prepare import crop_box
+from heads import Tail, prefix  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL = "mlx-community/SmolVLM-256M-Instruct-bf16"
 
-
-def prefix(vision, image: Image.Image, k: int) -> mx.array:
-    """Output of the encoder's first (n - k) layers for a 512x512 cut-out: [1024, 768]."""
-    x = np.asarray(image.convert("RGB").resize((512, 512)), dtype=np.float32)
-    h = vision.embeddings(mx.array((x / 255.0 - 0.5) / 0.5)[None].astype(mx.bfloat16), None)
-    h = h.astype(vision.embeddings.patch_embedding.weight.dtype)
-    for layer in vision.encoder.layers[: len(vision.encoder.layers) - k]:
-        h = layer(h, mask=None)
-    return h[0]
-
-
-class Tail(nn.Module):
-    """Last k encoder layers + final layer norm + 4-point head."""
-
-    def __init__(self, vision, k: int, head: Head):
-        super().__init__()
-        self.layers = [copy.deepcopy(l) for l in vision.encoder.layers[len(vision.encoder.layers) - k:]]
-        self.norm = copy.deepcopy(vision.post_layernorm)
-        self.head = head
-
-    def features(self, h: mx.array) -> mx.array:
-        for layer in self.layers:
-            h = layer(h, mask=None)
-        return self.norm(h)
-
-    def __call__(self, h: mx.array) -> mx.array:
-        return self.head(self.features(h))
 
 
 def distort(image: Image.Image, pts: np.ndarray, rng: random.Random):

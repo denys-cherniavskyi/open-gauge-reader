@@ -21,6 +21,11 @@ usage: build_reader_windows.py [--runs open=runs/... rpm=runs/...]
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import hashlib
 import itertools
@@ -30,12 +35,11 @@ import re
 from pathlib import Path
 
 from geometry import angle
-from scale_grammar import is_round_step
+from scale_reader import TOL, is_round_step, scale_row  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
 RPM_IMAGES = ROOT / "data" / "RPM-10K" / "RPM-10K" / "images"
 NUM = re.compile(r"^-?\d+(?:\.\d+)?$")
-TOL = 6.0
 
 
 def candidates(texts, center, radius):
@@ -51,29 +55,6 @@ def candidates(texts, center, radius):
                 out.append({"x": cx, "y": cy, "angle": angle((cx, cy), center), "value": float(tok), "text": tok})
     return out
 
-
-def scale_row(cands):
-    """The longest row of candidates on one straight angle -> value line, or []."""
-    best = []
-    for direction in (-1.0, 1.0):
-        for i, j in itertools.permutations(range(len(cands)), 2):
-            ci, cj = cands[i], cands[j]
-            pos = lambda c: (direction * (c["angle"] - ci["angle"])) % 360.0  # noqa: E731
-            pj = pos(cj)
-            if pj < 3 or pj > 345 or cj["value"] <= ci["value"]:
-                continue
-            a = (cj["value"] - ci["value"]) / pj
-            row = []
-            for c in cands:
-                p = pos(c)
-                if p > 345:
-                    p -= 360.0
-                if abs((c["value"] - ci["value"]) / a - p) <= TOL:
-                    row.append(c)
-            vals = [c["value"] for c in row]
-            if len(set(vals)) >= 3 and is_round_step(vals) and len(row) > len(best):
-                best = row
-    return best
 
 
 def main() -> None:

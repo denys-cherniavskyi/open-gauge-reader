@@ -21,7 +21,7 @@ import re
 from pathlib import Path
 
 import numpy as np
-from rescore import hit, rounded
+from metric import hit, rounded
 
 MULT2 = re.compile(r"(?:[xX×хХкК*](10{1,3})(?!\d))|(?:(10{1,3})[xX×хХ])")
 RPM = re.compile(r"(rpm|r/min|1/min|u/min|об/мин|гpm|грм|г/min)", re.I)

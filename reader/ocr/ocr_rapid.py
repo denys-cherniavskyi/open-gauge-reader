@@ -1,7 +1,8 @@
-"""Open text recognition with RapidOCR (PaddleOCR models on ONNX, Apache-2.0), same output as tools/ocr:
+"""Open text recognition with RapidOCR (PaddleOCR models on ONNX, Apache-2.0), same output as the `ocr` program
+(ocr.swift):
 one JSON line per image, {"image": path, "texts": [{"text", "confidence", "box": [x, y, w, h]}]}.
 Runs in its own environment (.venv-ocr) so the shared one is left alone.
-usage: .venv-ocr/bin/python tools/ocr_rapid.py IMAGE [IMAGE ...]
+usage: .venv-ocr/bin/python ocr_rapid.py IMAGE [IMAGE ...]
 """
 import json
 import sys

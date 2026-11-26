@@ -38,7 +38,7 @@ from geometry import arc_position, read_value
 from metric import relative_error, summarize
 from mlx_vlm import load
 from PIL import Image
-from prepare import crop_box
+from geometry import crop_box
 
 GRID = 32
 NAMES = ("max_end", "min_end", "center", "tip", "label_min", "label_second", "label_max")

@@ -110,3 +110,14 @@ def homography(src, dst) -> np.ndarray:
         a.append([0, 0, 0, x, y, 1, -v * x, -v * y])
     h = np.linalg.solve(np.array(a, float), np.array([c for uv in dst for c in uv], float))
     return np.append(h, 1).reshape(3, 3)
+
+
+def crop_box(
+    face_bbox: list[float], width: int, height: int, margin: float = 0.12
+) -> tuple[int, int, int, int]:
+    """Square box around the dial face ([x, y, w, h]) with a margin, kept inside the image."""
+    x, y, w, h = face_bbox
+    side = min(max(w, h) * (1 + margin), width, height)
+    left = min(max(x + w / 2 - side / 2, 0), width - side)
+    top = min(max(y + h / 2 - side / 2, 0), height - side)
+    return round(left), round(top), round(left + side), round(top + side)

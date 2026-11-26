@@ -2,7 +2,7 @@
 tie each to its place on the scale, and read the needle against all of them.
 
   1. Text with positions comes from macOS's built-in text recognition
-     (tools/ocr, Vision framework). Only short numeric tokens inside the dial
+     (the `ocr` program built from ocr.swift, Vision framework), or RapidOCR. Only short numeric tokens inside the dial
      ring are kept; serial numbers, "bar" and the like drop out.
   2. Each number's place on the scale is its angle around the needle's pivot.
   3. The numbers are ordered by value and walked around the dial; the walking
@@ -26,7 +26,11 @@ from pathlib import Path
 
 from geometry import angle
 
-OCR = Path(__file__).resolve().parent.parent / "tools" / "ocr"
+# the text recognition helpers (ocr_rapid.py, ocr.swift and the `ocr` program built from it): in ocr/ next to
+# this file in the public package, in tools/ in the original project
+_HERE = Path(__file__).resolve().parent
+OCR_DIR = _HERE / "ocr" if (_HERE / "ocr").is_dir() else _HERE.parent / "tools"
+OCR = OCR_DIR / "ocr"
 _NUMBER = re.compile(r"^[-+−–]?\d+(?:[.,]\d+)?$")
 
 
@@ -35,14 +39,14 @@ _RAPID = None
 
 def run_ocr(paths: list[Path]) -> dict[str, list[dict]]:
     """Text with boxes for many images in one call of the OCR tool. GAUGE_OCR=rapid: RapidOCR
-    (open, tools/ocr_rapid.py in .venv-ocr; on 546 MeasureBench dials its numbers alone read
+    (open, ocr_rapid.py in .venv-ocr; on 546 MeasureBench dials its numbers alone read
     191 right against 159 for macOS Vision, same pivot and tip), one process kept."""
     import os
     if os.environ.get("GAUGE_OCR") == "rapid":
         global _RAPID
         root = Path(__file__).resolve().parent.parent
         if _RAPID is None:
-            _RAPID = subprocess.Popen([os.environ.get("GAUGE_OCR_PYTHON", str(root / ".venv-ocr" / "bin" / "python")), str(root / "tools" / "ocr_rapid.py"), "--serve"],
+            _RAPID = subprocess.Popen([os.environ.get("GAUGE_OCR_PYTHON", str(root / ".venv-ocr" / "bin" / "python")), str(OCR_DIR / "ocr_rapid.py"), "--serve"],
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
         found = {}
         for p in paths:
@@ -224,3 +228,51 @@ def read_v2(center, tip, found, fit="auto"):
         if v is not None:
             return v
     return _piecewise(marks, t)
+
+
+# ---------------------------------------------------------------- one row of scale numbers
+# (moved here from scale_grammar.py and build_reader_windows.py, unchanged)
+
+import itertools  # noqa: E402
+
+NICE = (1.0, 2.0, 2.5, 5.0)
+TOL = 6.0
+
+
+def is_round_step(values):
+    vals = sorted(set(round(v, 6) for v in values))
+    if len(vals) < 2:
+        return False
+    diffs = [b - a for a, b in zip(vals, vals[1:])]
+    step = min(diffs)
+    if step <= 0:
+        return False
+    k = 10 ** math.floor(math.log10(step))
+    if not any(abs(step / k - n) < 1e-6 for n in NICE + (10.0,)):
+        return False
+    return all(abs(d / step - round(d / step)) < 1e-3 for d in diffs)
+
+
+def scale_row(cands):
+    """The longest row of candidates on one straight angle -> value line, or []."""
+    best = []
+    for direction in (-1.0, 1.0):
+        for i, j in itertools.permutations(range(len(cands)), 2):
+            ci, cj = cands[i], cands[j]
+            pos = lambda c: (direction * (c["angle"] - ci["angle"])) % 360.0  # noqa: E731
+            pj = pos(cj)
+            if pj < 3 or pj > 345 or cj["value"] <= ci["value"]:
+                continue
+            a = (cj["value"] - ci["value"]) / pj
+            row = []
+            for c in cands:
+                p = pos(c)
+                if p > 345:
+                    p -= 360.0
+                if abs((c["value"] - ci["value"]) / a - p) <= TOL:
+                    row.append(c)
+            vals = [c["value"] for c in row]
+            if len(set(vals)) >= 3 and is_round_step(vals) and len(row) > len(best):
+                best = row
+    return best
+

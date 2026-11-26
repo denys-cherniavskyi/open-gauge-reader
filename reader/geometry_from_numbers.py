@@ -25,7 +25,7 @@ import math
 from pathlib import Path
 
 import numpy as np
-from rescore import hit, rounded
+from metric import hit, rounded
 from scale_reader import read_v2
 
 

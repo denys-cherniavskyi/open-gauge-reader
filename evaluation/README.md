@@ -22,7 +22,7 @@ mkdir -p data/MeasureBench && mv data/mb-download/data/real_world-00000-of-00001
 ```
 
 ```bash
-hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_Reading && .venv/bin/python src/prepare.py
+hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_Reading && .venv/bin/python training/prepare.py
 ```
 
 - **Gemini 2.5 Pro and GPT-5 answers:** the four files `result_example/{gemini-2.5-pro,gpt-5}_{real,syth}.json`

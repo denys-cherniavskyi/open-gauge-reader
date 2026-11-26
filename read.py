@@ -1,6 +1,7 @@
 """Read analog dial gauges from photos: the value, the scale numbers it was read between, a confidence.
 
 usage: python read.py photo.jpg [photo2.jpg ...] [--votes 5]
+       GAUGE_WEIGHTS=runs/train/weights python read.py photo.jpg   (your own heads)
 
 One JSON line per photo. The settings are those of the build measured in the README (V5R):
 five reads with slightly changed dial boxes, the median kept.
@@ -15,12 +16,12 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE / "src"))
-os.environ.setdefault("GAUGE_OCR", "rapid")  # open text recognition (RapidOCR); unset it on a Mac with tools/ocr built for macOS Vision
+sys.path.insert(0, str(HERE / "reader"))
+os.environ.setdefault("GAUGE_OCR", "rapid")  # open text recognition (RapidOCR); GAUGE_OCR=vision on a Mac with reader/ocr/ocr built for macOS Vision
 
 from reader import GaugeReader  # noqa: E402
 
-W = HERE / "weights"
+W = Path(os.environ.get("GAUGE_WEIGHTS") or HERE / "weights")  # GAUGE_WEIGHTS: a folder of heads you trained (training/README.md)
 
 
 def build(votes: int = 5) -> GaugeReader:

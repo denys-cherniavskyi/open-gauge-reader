@@ -24,6 +24,11 @@ usage: train_reader.py --out runs/<name> [--epochs 40] [--limit N] [--real data/
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import json
 import random
@@ -37,12 +42,9 @@ import numpy as np
 from mlx_vlm import load
 from PIL import Image
 from train_fraction import pooled
+from heads import CHARS, END, SLOTS, WINDOW, NumberReader, decode, window  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
-CHARS = "0123456789.-"
-END = len(CHARS)
-SLOTS = 6
-WINDOW = 0.2  # share of the dial face width
 
 
 def encode_text(text: str) -> list[int]:
@@ -50,38 +52,6 @@ def encode_text(text: str) -> list[int]:
     ids = [CHARS.index(c) for c in t if c in CHARS]
     return ids + [END] * (SLOTS - len(ids))
 
-
-def decode(ids) -> str:
-    out = ""
-    for i in ids:
-        if i == END:
-            break
-        out += CHARS[i]
-    return out
-
-
-class NumberReader(nn.Module):
-    def __init__(self, dims: int = 768, hidden: int = 256):
-        super().__init__()
-        self.proj = nn.Linear(dims, hidden)
-        self.mix = nn.Conv2d(hidden, hidden, kernel_size=3, padding=1)
-        self.queries = mx.random.normal((SLOTS, hidden)) * 0.02
-        self.key = nn.Linear(hidden, hidden)
-        self.out = nn.Linear(hidden, END + 1)
-
-    def __call__(self, f: mx.array) -> mx.array:
-        """[B, 16, 16, 768] -> [B, SLOTS, classes] logits."""
-        b = f.shape[0]
-        h = nn.gelu(self.proj(f.astype(mx.float32)))
-        h = (nn.gelu(self.mix(h)) + h).reshape(b, 256, -1)
-        k = self.key(h)
-        att = mx.softmax((self.queries[None] @ k.transpose(0, 2, 1)) / 16.0, axis=-1)  # [B, SLOTS, 256]
-        return self.out(att @ h)
-
-
-def window(frame: Image.Image, x: float, y: float, face_w: float) -> Image.Image:
-    half = WINDOW * face_w / 2
-    return frame.crop((int(x - half), int(y - half), int(x + half), int(y + half))).resize((512, 512), Image.LANCZOS)
 
 
 def items(folder: str, split: str, per_dial: int, rng: random.Random):

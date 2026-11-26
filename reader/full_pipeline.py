@@ -37,7 +37,7 @@ from metric import relative_error, summarize
 from mlx_vlm import generate, load
 from mlx_vlm.prompt_utils import apply_chat_template
 from PIL import Image
-from prepare import crop_box
+from geometry import crop_box
 from read_scale import BOX, QUESTION, choose_low, first_number
 from find_dial_center import CenterSize, to_corners
 from geometry import angle

@@ -20,6 +20,11 @@ usage: train_heads.py --what dial|points --sources meter synth --out runs/<name>
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import json
 import random

@@ -22,6 +22,11 @@ usage: train_tipwin.py --out runs/<name> [--point tip|center] [--epochs 40] [--l
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path as _Path
+
+sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
+
 import argparse
 import json
 import math
@@ -35,15 +40,10 @@ from full_pipeline import encode
 from mlx_vlm import load
 from PIL import Image
 from train_numbers import NumberMap, peaks, target_map, train_map
+from heads import SIDE, tip_window  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
-SIDE = 0.5  # window side, share of the face width
 
-
-def tip_window(frame: Image.Image, cx: float, cy: float, face_w: float, side: float = SIDE):
-    half = side * face_w / 2
-    box = (cx - half, cy - half, cx + half, cy + half)
-    return frame.crop(tuple(int(round(v)) for v in box)).resize((512, 512), Image.LANCZOS), box
 
 
 def items(folder, split, point="tip"):
