@@ -205,6 +205,9 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.2.4:** `docs/story.md`, section 2 rewritten after a wider literature review (1983–2026): classical
+  readers, neural pipelines, reading the range with text recognition, frozen encoders, vision-language models,
+  datasets, and what is new here; 23 more references.
 - **v1.2.3:** corrections after a wider literature review: newer large models are ahead on dials
   (not only on the benchmark as a whole); real gauge photos with needle keypoints were published before
   (Pointer-10K, Roboflow Universe); prior work on frozen encoders and on reading the range with text

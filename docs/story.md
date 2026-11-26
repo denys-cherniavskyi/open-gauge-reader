@@ -34,30 +34,78 @@ never seen, runs locally, and says when a reading should be checked.
 There is a research question behind it too. Large vision-language models (VLMs) still find this hard: on
 MeasureBench [1], Gemini 2.5 Pro reads 31.5% of the real-world analog dial questions right (value and
 unit), GPT-5 18.3%, Claude Opus 4.1 14.8%. Reading a needle against a scale is a task where every error
-is easy to see. So it is a good place to test how far one small frozen model with tiny task heads can
+is easy to see. Newer models do better (Doubao-Seed-2.0-Pro 48.0% on the same questions, §2.3), but
+it is still a good place to test how far one small frozen model with tiny task heads can
 go, and where it breaks.
 
 Our contributions:
 
-1. **A reader for unseen single-needle gauges without per-gauge setup:** a frozen 93M encoder, heads of
-   about 3 MB each, open text recognition and geometry. On the same MeasureBench questions it reads
+1. **A reader for unseen single-needle gauges without per-gauge setup** (like Reitsma et al. [4]; what is
+   new is the combination and the test, §2.5): a frozen 93M encoder, heads of about 3 MB each, open text
+   recognition and geometry. On the same MeasureBench questions it reads
    45.1% of real single-needle dials (Gemini 2.5 Pro 35.3%, GPT-5 20.9%) and 56.4% of synthetic ones
    (26.4%, 17.0%); on all 711 dial questions with the unit it is on par with Gemini 2.5 Pro and above
-   TriSCA [9], a 4B VLM fine-tuned for measurement. It runs locally, about 10 s per photo on an M1 Pro.
+   TriSCA [9], a 4B VLM fine-tuned for measurement, and behind the newest closed models (§2.3). It runs locally, about 10 s per photo on an M1 Pro.
 2. **A measured path from 2.2% to 45.1%** on 546 real photos, with the gain of each step (Fig. 1, §5.2),
    and the steps that did not work (§6.4).
 3. **Repeated reads with the median** as a stabiliser and a confidence signal: five reads add 25 photos
    of 546, and on the 20% of answers the reads agree on most, 78% are right (42% on average).
 4. **Open Analog Gauge Keypoints**, 758 real photos under free licences with pivot, needle tip and dial
-   box, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page.
+   box and a recorded author, licence and source for every photo, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page.
 5. **Two fixes for others:** the `mlx-vlm` 0.7.11 trainer lets SmolVLM see the answer during training
    (§4.1; mlx-vlm 0.8.0 no longer does); 101 of 302 test rows of goodcoffee/Meter_Reading [13] point to the wrong image.
 
 ## 2. Related work
 
-The decomposition we use is not new. We arrived at it on our own (our log has the order: the idea of
-splitting the task came first, the papers below second), but Howells et al. [3] and Reitsma et al. [4]
-were there first. What each line of work did, and what we took from it:
+Reading analog gauges from images is an old problem: systems that inspected gauges on production lines
+and calibration benches were published in 1983 [22, 23]. None of the parts of our reader is new on its own. Splitting the task
+into dial, needle and scale, keypoints for the pivot, tip and scale ends, reading the range from the
+printed numbers, and a frozen pretrained encoder with small heads all have predecessors, listed below.
+We arrived at the split ourselves (our log has the order: the idea of splitting the task came first, the
+papers below second), but Howells et al. [3] and Reitsma et al. [4] were there first. What is new here is
+the combination, the test on a public benchmark of many gauge types that nothing here learnt from, and a
+dataset with a recorded author, licence and source for every photo (§2.5).
+
+### 2.1 Classical methods: the gauge is described in advance
+
+From the 1980s to the late 2010s, readers found the dial and the needle with thresholding, thinning and
+the Hough transform, and turned the needle angle into a value with information given in advance: a teach
+program for each gauge type [22], known input signals on a calibration bench [23, 25], a description of
+each instrument type [24] or prior calibration [26]; Hough-based readers remained the most cited line
+into the 2010s [27, 28].
+Sablatnig and Kropatsch used text recognition, but only to check a hypothesis about an already described
+type [24]. Gao et al. read the digits of car dashboards with HOG and SVM classifiers, and fault earlier
+methods for needing manual setting [29]. Lauridsen et al. note that the classical works released neither
+data nor code [30].
+
+### 2.2 Neural pipelines: the scale is usually given
+
+Since about 2019 most work is a modular pipeline: a detector (Faster R-CNN, YOLO) finds the gauge, a
+segmenter or a heatmap finds the needle, and the needle's angle between the scale ends gives the value
+[2, 32, 33].
+The scale comes from the gauge type's configuration, from a classifier over known types [33], or, in a
+minority of works, from text recognition. On the substation set MC1296 such pipelines report reference
+errors of 0.24–0.30% of the full scale [35], but on their own data, with the same gauge types in training
+and test, so these numbers do not compare with a test on another group's benchmark. Electricity meters
+with counting dials are a different task [38].
+
+- **Keypoints.** Howells et al. [3] use the four points we also use (scale start and end, pivot, tip),
+  with the range given. VDN [20] finds the tip and the needle's direction, and reads the value through a
+  hand-labelled template for each inspection checkpoint. Leon-Alcazar et al. [5] train only on renders and
+  assume the unit and the range are known.
+- **The range from the printed numbers** is an established family: Li et al. [31] (FOTS), Dumberger et
+  al. [34], GAUREAD [6], Shu et al. [35] (one "key number" read by a CRNN head, on a linear scale assumed to
+  start at zero), Sun et al. [36] (CRAFT and E2E-MLT, with units), Fan and Li [37] (CRAFT and CRNN) and
+  Reitsma et al. [4] (DBNet and ABINet, with a robust line fit over all numbers). Where the text step is
+  measured on its own, it is the main failure: in Reitsma et al. it fails on 40% of frontal and 57.5% of
+  tilted photos, and their mean errors of 1.15% and 0.77% of the range count only the photos where it
+  succeeded; over all readings computed they are 444% and 246% [4].
+- **Frozen encoders.** Reitsma et al. [4] already train a small decoder on a frozen DINOv2 backbone, for
+  the scale notches, next to a separately fine-tuned YOLOv8 detector and needle segmenter and an
+  off-the-shelf text recogniser. No gauge type or range is given at test time, as in GAUREAD [6] and
+  Dumberger et al. [34]. It is the closest predecessor of our reader.
+
+What each line of work did, and what we took from it:
 
 | work | approach | worked | did not work | what we took / changed |
 |---|---|---|---|---|
@@ -71,13 +119,61 @@ were there first. What each line of work did, and what we took from it:
 | TriSCA, Hu et al. 2026 [9] | Qwen3-VL-4B fine-tuned on 600k synthetic and 1,273 real samples | MeasureBench dials 12.0% → 28.5% | — | the closest model of a small class on MeasureBench (Fig. 7) |
 | DialBench, Wang et al. 2025 [2] | RPM-10K (10,730 industrial photos) and MRLM, a VLM with physical relation injection | 62.4% within 1% after training on RPM-10K | in their words, it "struggles to predict well on meter images it has never seen before" | our third test set, never trained on (Fig. 8) |
 
-MeasureBench [1] also reports reinforcement fine-tuning (GRPO) on synthetic gauges: Qwen2.5-VL-7B goes
-from 14.6% to 19.7% on real photos. Newer large models do better than the ones above, on dials too: on the
-711 real dial questions (value and unit) the MeasureBench project page lists Doubao-Seed-2.0-Pro at 48.0%,
-Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5% (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; read on 27 November
-2026), and 41.7% and 36.1% for the first two on the whole real-world split, and InSituMeasure [12] reports 53–65% on its pressure
-gauge category for the strongest models. The contrast "large models cannot read gauges" is fading; the
-fair comparison is with models of a similar size and cost.
+### 2.3 Vision-language models
+
+MeasureBench [1] made instrument reading a standard test for VLMs. In the paper, Gemini 2.5 Pro was best
+with 30.2% on the real-world split, and reinforcement fine-tuning (GRPO) on synthetic gauges took
+Qwen2.5-VL-7B from 14.6% to 19.7%. Newer large models are well ahead, on dials too: on the 711 real dial
+questions (value and unit) the project page lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8%
+and GPT-5.4 at 39.5% (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; read on 27 November 2026), and 41.7% and 36.1%
+for the first two on the whole real-world split. The page gives no date or settings for these runs.
+Fine-tuned smaller models gain less: TriSCA [9] takes Qwen3-VL-4B from 12.0% to 28.5% on the real dials.
+On industrial scenes the best of 24 models reads 25.7% with the unit, and 53–65% on the pressure gauge
+category [12]; on videos of gauges, every configuration of four frontier models fails except two of
+GPT-5.4 on a linear gauge [42].
+
+Three results bear on our design. Mueez et al. [10] fine-tune SmolVLM2-256M to answer with the number,
+and it errs by 26.22% of the scale even with the range given: the same family of small VLMs reads gauges
+poorly as a text generator, while its frozen visual features, read out by geometry, do better here (a
+contrast, not a comparison: different data and metric). Asked separately, a VLM names the lowest and the
+highest scale numbers exactly in 95.3% and 83.7% of cases [10]; and telling VLMs the scale's branch, unit,
+direction and tick value does not raise their accuracy, while drawing the two candidate values onto the
+scale lifts a three-model majority from 75.5% to 91.1% on 200 MeasureBench scales [40]. VLMs see the
+numbers but do not tie them to places on the scale, which is the step our geometry does explicitly. The
+claim "a small model beats large VLMs" is partly taken: in MeterFL [39] a 30.6M U-Net reads 87.2% against
+76.2–77.0% for fine-tuned Qwen2.5-VL-7B and 49.1% for a frontier VLM without fine-tuning, but it gets the
+scale minimum and the division value as metadata of the gauge model and is tested on its own set.
+
+Other tests are not comparable with MeasureBench's interval accuracy: ScaleBench [41] is multiple choice
+(Gemini 2.5 Pro 42.6%, people 97.4%), and DialBench [2] trains and tests on the same gauge types. Clocks,
+which we leave out, remain hard for VLMs: 22.6% exact for the best model on 62 clocks [43], and fine-tuning
+lifts Llama-3.2-11B from 1.4% to 46.2% [44]; Yang et al. [8] read real clocks without a VLM, from
+synthetic clocks and pseudo-labels.
+
+### 2.4 Datasets
+
+Public sets of real gauge photos with needle keypoints exist, mostly as user uploads on Roboflow Universe
+(10,001 and 326 images under CC BY 4.0 [21]), but they carry no record of where each photo came from or
+who holds its rights. Sets from papers are synthetic or non-commercial (Howells et al. [3], CC BY-NC 4.0,
+keypoints on the rendered part; Pointer-10K [20], CC BY-NC-SA 4.0), not released (Leon-Alcazar et al. [5];
+Reitsma et al. [4] release code only), without a licence (RPM-10K [2], "TBD"), or mark the needle as a
+polygon (MeterFL [39]); MeasureBench [1] labels an answer interval and a unit, and Meter_Reading [13] is
+drawn. We found no other set of real gauge photos with needle keypoints in which every photo has a recorded
+author, licence and source; Open Analog Gauge Keypoints (§7) provides this for 758 photos.
+
+### 2.5 What is new here
+
+- **One frozen encoder for all perception heads.** The dial, pivot, tip, scale ends, the places of the
+  numbers, the tip window and the number reader all sit on one frozen 93M SigLIP encoder taken from a
+  256M-parameter VLM, with heads of about 3 MB each; Reitsma et al. [4] use three separate networks and an
+  off-the-shelf text recogniser.
+- **How the numbers are tied to the needle.** Recognised numbers are placed by their angle around the
+  predicted pivot and kept only as one evenly spaced row with a round step, rather than projected onto an
+  ellipse fitted to the ticks [4] or reduced to one key number with an assumed zero start [35].
+- **The test.** Zero-shot on MeasureBench, which nothing here learnt from (photos that look like a
+  MeasureBench image were left out of our data), with every failure of every step counted as a wrong
+  reading, and compared question by question with the published answers of Gemini 2.5 Pro and GPT-5.
+- **The dataset** with a recorded author, licence and source for every photo (§2.4, §7).
 
 ## 3. Method
 
@@ -203,7 +299,7 @@ the question, as the models get it too; from the image alone an earlier build sc
 Two caveats. The reader's rules were chosen while looking at its misses on the real photos, so the real
 numbers favour it; the synthetic split is the clean comparison. And the comparison is with the models
 the benchmark published answers for; newer large models are ahead on dials as well: 48.0%, 41.8% and
-39.5% on the 711 dial questions with the unit, against 32.6% here (§2).
+39.5% on the 711 dial questions with the unit, against 32.6% here (§2.3).
 
 By instrument kind (Fig. 6), the reader is ahead on pressure gauges (43% against 22%), ammeters, scales
 and blood pressure gauges, close on speedometers and thermometers, and far behind on fuel gauges: 0 of
@@ -388,3 +484,54 @@ Built over four days (23–26 November 2026) on one laptop, with [Claude](https:
 21. Roboflow Universe gauge keypoint sets, CC BY 4.0, for example
     [ahns-workspace/gauge-mzcnz](https://universe.roboflow.com/ahns-workspace/gauge-mzcnz) (10,001 images) and
     [hustlegrad/analog-gauge-reading-v4tii](https://universe.roboflow.com/hustlegrad/analog-gauge-reading-v4tii) (326 images); read on 27 November 2026.
+22. M. L. Baird. *GAGESIGHT: A Computer Vision System for Automatic Inspection of Instrument Gauges.*
+    IEEE TPAMI 5(6):618–621, 1983. [doi:10.1109/TPAMI.1983.4767451](https://doi.org/10.1109/TPAMI.1983.4767451).
+23. C. R. Dyer. *Gauge Inspection Using Hough Transforms.* IEEE TPAMI 5(6):621–623, 1983.
+    [doi:10.1109/TPAMI.1983.4767452](https://doi.org/10.1109/TPAMI.1983.4767452).
+24. R. Sablatnig, W. G. Kropatsch. *Automatic Reading of Analog Display Instruments.* ICPR 1994,
+    vol. 1, pp. 794–797. [doi:10.1109/ICPR.1994.576447](https://doi.org/10.1109/ICPR.1994.576447).
+25. F. Corrêa Alegria, A. Cruz Serra. *Automatic Calibration of Analog and Digital Measuring Instruments
+    Using Computer Vision.* IEEE Trans. Instrumentation and Measurement 49(1):94–99, 2000.
+    [doi:10.1109/19.836317](https://doi.org/10.1109/19.836317).
+26. M. K. Gellaboina, G. Swaminathan, V. G. Venkoparao. *Analog Dial Gauge Reader for Handheld Devices.*
+    IEEE ICIEA 2013, pp. 1147–1150. [doi:10.1109/ICIEA.2013.6566539](https://doi.org/10.1109/ICIEA.2013.6566539).
+27. J. Chi, L. Liu, J. Liu, Z. Jiang, G. Zhang. *Machine Vision Based Automatic Detection Method of
+    Indicating Values of a Pointer Gauge.* Mathematical Problems in Engineering 2015, 283629.
+    [doi:10.1155/2015/283629](https://doi.org/10.1155/2015/283629).
+28. C. Zheng, S. Wang, Y. Zhang, P. Zhang, Y. Zhao. *A Robust and Automatic Recognition System of Analog
+    Instruments in Power System by Using Computer Vision.* Measurement 92:413–420, 2016.
+    [doi:10.1016/j.measurement.2016.06.045](https://doi.org/10.1016/j.measurement.2016.06.045).
+29. H. Gao, M. Yi, J. Yu, J. Li, X. Yu. *Character Segmentation-Based Coarse-Fine Approach for Automobile
+    Dashboard Detection.* IEEE Trans. Industrial Informatics 15(10):5413–5424, 2019.
+    [doi:10.1109/TII.2019.2905662](https://doi.org/10.1109/TII.2019.2905662).
+30. J. S. Lauridsen, J. A. G. Grassmé, M. Pedersen, D. G. Jensen, S. H. Andersen, T. B. Moeslund. *Reading
+    Circular Analogue Gauges using Digital Image Processing.* VISAPP 2019, pp. 373–382.
+    [doi:10.5220/0007386003730382](https://doi.org/10.5220/0007386003730382).
+31. Z. Li, Y. Zhou, Q. Sheng, K. Chen, J. Huang. *A High-Robust Automatic Reading Algorithm of Pointer
+    Meters Based on Text Detection.* Sensors 20(20):5946, 2020. [PMC7589492](https://pmc.ncbi.nlm.nih.gov/articles/PMC7589492/).
+32. Y. Liu, J. Liu, Y. Ke. *A Detection and Recognition System of Pointer Meters in Substations Based on
+    Computer Vision.* Measurement 152:107333, 2020. [doi:10.1016/j.measurement.2019.107333](https://doi.org/10.1016/j.measurement.2019.107333).
+33. L. Zuo, P. He, C. Zhang, Z. Zhang. *A Robust Approach to Reading Recognition of Pointer Meters Based on
+    Improved Mask-RCNN.* Neurocomputing 388:90–101, 2020. [doi:10.1016/j.neucom.2020.01.032](https://doi.org/10.1016/j.neucom.2020.01.032).
+34. S. Dumberger, R. Edlinger, R. Froschauer. *Autonomous Real-Time Gauge Reading in an Industrial
+    Environment.* IEEE ETFA 2020.
+35. Y. Shu, S. Liu, H. Xu, F. Jiang. *Read Pointer Meters in Complex Environments Based on a Human-like
+    Alignment and Recognition Algorithm.* [arXiv:2302.14323](https://arxiv.org/abs/2302.14323), 2023.
+36. J. Sun, Z. Huang, Y. Zhang. *A Novel Automatic Reading Method of Pointer Meters Based on Deep
+    Learning.* Neural Computing and Applications 35(11):8357–8370, 2023.
+37. H. Fan, Y. Li. *Image Recognition and Reading of Single Pointer Meter Based on Deep Learning.* IEEE
+    Sensors Journal 24(15):25163–25174, 2024. [IEEE Xplore](https://ieeexplore.ieee.org/document/10571813/).
+38. G. Salomon, R. Laroca, D. Menotti. *Deep Learning for Image-based Automatic Dial Meter Reading: Dataset
+    and Baselines.* IJCNN 2020. [arXiv:2005.03106](https://arxiv.org/abs/2005.03106).
+39. W. Zhao, L. Bellamy, Y. Tu, J. Wang. *Type-Balanced Federated Learning for Visual Analog Meter Reading.*
+    [arXiv:2609.31998](https://arxiv.org/abs/2609.31998), 2026.
+40. Q. Mu, J. Zheng. *StateBind: Exposing the Symbol-to-State Binding Gap in Visual Measurement.*
+    [arXiv:2611.28118](https://arxiv.org/abs/2611.28118), 2026.
+41. J. Jin et al. *Tiny Scales, Great Challenges: The Limits of Multimodal LLMs in Scale Recognition.*
+    ACL 2026, pp. 40619–40632. [ACL Anthology](https://aclanthology.org/2026.acl-long.1887/).
+42. T. Fu, F. J. Santos-Martín, J. Conde, E. Merino-Gómez et al. *Lost in Motion: Vision Language Models
+    Fail the Dynamic Gauges Test.* [arXiv:2604.22829](https://arxiv.org/abs/2604.22829), 2026.
+43. R. Saxena, A. P. Gema, P. Minervini. *Lost in Time: Clock and Calendar Understanding Challenges in
+    Multimodal LLMs.* [arXiv:2502.05092](https://arxiv.org/abs/2502.05092), 2025.
+44. J. Choi, J. W. Lee, S. You, J. Lee. *It's Time to Get It Right: Improving Analog Clock Reading and
+    Clock-Hand Spatial Reasoning in Vision-Language Models.* [arXiv:2603.08011](https://arxiv.org/abs/2603.08011), 2026.
