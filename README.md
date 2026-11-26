@@ -194,6 +194,8 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.2.1:** `training/read_folder.py` no longer looks for a router outside this repository;
+  the whole training chain checked end to end (`QUICK=1 bash training/train_all.sh`).
 - **v1.2:** one folder per job: `reader/` (only what reading needs; the heads' definitions moved out of
   the training scripts into `reader/heads.py`, the text recognition into `reader/ocr/`; the answers
   unchanged) and `training/` instead of `src/` and `tools/`. Training goes step by step:

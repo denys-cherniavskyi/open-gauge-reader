@@ -29,6 +29,8 @@ FIRST = dict(dial="runs/2026-11-23_heads-mixed-dial/dial.safetensors",
              numbers="runs/2026-11-23_numbers-head/numbers.safetensors")
 HEADS = ({k: ROOT / v for k, v in FIRST.items()} if all((ROOT / v).exists() for v in FIRST.values())
          else {k: ROOT / "weights" / f"{k}.safetensors" for k in FIRST})
+# the router changes only the confidence and the decision, not what is kept
+ROUTER = ROOT / "runs/2026-11-23_router" if (ROOT / "runs/2026-11-23_router").exists() else ROOT / "weights" / "router"
 
 
 def main() -> None:
@@ -37,7 +39,7 @@ def main() -> None:
     ap.add_argument("--dir", default="data/labeling")
     ap.add_argument("--ids-prefix", default="co", help="first letters of the ids to read (c: Commons, o: Openverse)")
     # a build as in eval_measurebench.py (any of these given -> they replace the old default heads)
-    for k in ("--dial", "--points4", "--points7", "--numbers", "--needle", "--reader", "--tipwin", "--points4-extra", "--rim", "--tach"):
+    for k in ("--dial", "--points4", "--points7", "--numbers", "--needle", "--reader", "--tipwin", "--points4-extra", "--rim", "--tach", "--router"):
         ap.add_argument(k)
     ap.add_argument("--reader-mode", default="fixes", choices=("fixes", "plus", "both", "only"))
     ap.add_argument("--tipwin-rule", default="strongest", choices=("strongest", "weighted"))
@@ -63,8 +65,9 @@ def main() -> None:
     if path.exists():
         done = {json.loads(l)["id"] for l in path.read_text().splitlines() if l.strip()}
     chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "reader_mode", "tipwin", "tipwin_rule",
-                                            "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds")
-              if getattr(args, k)} if args.dial else HEADS
+                                            "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds", "router")
+              if getattr(args, k)} if args.dial else dict(HEADS)
+    chosen.setdefault("router", ROUTER)
     (out / "settings.json").write_text(json.dumps({k: str(v) for k, v in chosen.items()}, indent=2) + "\n")
     reader = GaugeReader(letterbox=True, fallback=False, rotations=(), **chosen)
     with path.open("a") as f:
