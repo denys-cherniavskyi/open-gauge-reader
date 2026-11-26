@@ -51,7 +51,7 @@ Our contributions:
 4. **Open Analog Gauge Keypoints**, 758 real photos under free licences with pivot, needle tip and dial
    box, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page.
 5. **Two fixes for others:** the `mlx-vlm` 0.7.11 trainer lets SmolVLM see the answer during training
-   (§4.1); 101 of 302 test rows of goodcoffee/Meter_Reading [13] point to the wrong image.
+   (§4.1; mlx-vlm 0.8.0 no longer does); 101 of 302 test rows of goodcoffee/Meter_Reading [13] point to the wrong image.
 
 ## 2. Related work
 
@@ -130,7 +130,8 @@ SmolVLM-256M fine-tuned to answer with the reading did not learn: on cut-out dia
 the scale before training and 0.3% after, collapsing to the answer "0.20". On the way we found that the
 `mlx-vlm` 0.7.11 trainer passes SmolVLM a padding mask that replaces the causal mask, so the model sees
 the answer while training: an untrained model "guessed" 9 of 12 answer digits through the trainer and 0
-of 12 with the causal mask. The same bug was reported upstream for another model only.
+of 12 with the causal mask. mlx-vlm 0.8.0 fixed it: its trainer no longer passes the padding mask to
+models that build their own causal mask (we had stayed on 0.7.11).
 
 ### 4.2 The split pipeline on one drawn gauge
 

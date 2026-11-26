@@ -194,6 +194,7 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.2.2:** `docs/story.md`: the mlx-vlm trainer bug we met in 0.7.11 is fixed in mlx-vlm 0.8.0.
 - **v1.2.1:** `training/read_folder.py` no longer looks for a router outside this repository;
   the whole training chain checked end to end (`QUICK=1 bash training/train_all.sh`).
 - **v1.2:** one folder per job: `reader/` (only what reading needs; the heads' definitions moved out of
