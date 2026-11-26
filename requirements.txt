@@ -1,0 +1,5 @@
+mlx==0.32.4
+mlx-vlm==0.7.11
+numpy
+pillow
+pyarrow  # MeasureBench evaluation only

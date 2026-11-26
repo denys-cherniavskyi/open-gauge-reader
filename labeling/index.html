@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gauge calibration bench</title>
+<style>
+/* Layout: a calibration bench — progress strip on top, the photo with draggable marks, a compact form beside or below it. */
+:root {
+  --bg: #f3f4f1; --panel: #ffffff; --ink: #1d2320; --muted: #5f6b64; --line: #d7ddd8;
+  --accent: #1f6f5c; --accent-ink: #ffffff; --warn: #a15c00; --good: #1f7a3a;
+  --c-center: #12a150; --c-tip: #e0322b; --c-min: #2b6fe0; --c-max: #e08a12; --c-box: #b0309b;
+  --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121614; --panel: #1b201e; --ink: #e6ebe7; --muted: #9aa8a0; --line: #2c3430;
+  --accent: #4fbf9f; --accent-ink: #0d1412; --warn: #e0a24a; --good: #5fcf7c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121614; --panel: #1b201e; --ink: #e6ebe7; --muted: #9aa8a0; --line: #2c3430;
+  --accent: #4fbf9f; --accent-ink: #0d1412; --warn: #e0a24a; --good: #5fcf7c; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 15px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 12px 24px; }
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+header.bar { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+h1 { font-size: 1.15rem; margin: 0; font-weight: 700; letter-spacing: .01em; text-wrap: balance; }
+.level { font-family: var(--mono); font-size: .85rem; color: var(--accent); font-weight: 600; }
+.progress { height: 10px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.progress > div { height: 100%; width: 0; background: var(--accent); transition: width .4s ease; }
+.stats { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: .86rem; color: var(--muted); }
+.stats b { color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
+.next-badge { font-size: .82rem; color: var(--muted); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; align-items: start; }
+@media (max-width: 820px) { main { grid-template-columns: minmax(0, 1fr); } }
+.stage { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; min-width: 0; }
+.canvas { position: relative; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; line-height: 0; }
+.canvas img { width: 100%; height: auto; display: block; border-radius: 6px; max-height: 72vh; object-fit: contain; }
+.canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.loupe { position: absolute; width: 132px; height: 132px; border-radius: 50%; border: 2px solid var(--ink); box-shadow: 0 4px 16px rgba(0,0,0,.35); pointer-events: none; overflow: hidden; background: var(--panel); }
+.attrib { font-size: .76rem; color: var(--muted); padding: 6px 4px 2px; line-height: 1.35; overflow-wrap: anywhere; }
+.attrib a { color: var(--muted); }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: .82rem; }
+.legend .pick { display: flex; align-items: center; gap: 6px; padding: 6px 8px; font-weight: 500; font-size: .82rem; text-align: left; }
+.legend .pick.active { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.dot { width: 11px; height: 11px; border-radius: 50%; flex: none; border: 2px solid var(--panel); outline: 1px solid var(--line); }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+label.f { display: flex; flex-direction: column; gap: 4px; font-size: .78rem; color: var(--muted); }
+label.f input { font: inherit; font-family: var(--mono); font-size: .95rem; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); min-width: 0; }
+.flags { display: flex; flex-direction: column; gap: 6px; font-size: .86rem; }
+.flags label { display: flex; gap: 8px; align-items: center; }
+.buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+button { font: inherit; font-weight: 600; border-radius: 9px; padding: 10px 12px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+button.primary { grid-column: 1 / -1; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 1rem; padding: 12px; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .5; cursor: default; }
+.hint { font-size: .78rem; color: var(--muted); line-height: 1.4; }
+.banner { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: .86rem; }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 20; max-width: calc(100% - 32px); text-align: center; }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 19; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 14px; border-radius: 2px; animation: fall 1.6s ease-in forwards; }
+@keyframes fall { to { transform: translateY(105vh) rotate(540deg); opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .progress > div { transition: none; } }
+.done-state { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 24px; text-align: center; }
+</style>
+
+<div class="wrap">
+  <header class="bar">
+    <div class="top">
+      <h1>Gauge calibration bench</h1>
+      <span class="level" id="level">Trainee</span>
+    </div>
+    <div class="progress" aria-label="Progress"><div id="bar"></div></div>
+    <div class="stats">
+      <span>done <b id="s-done">0</b> of <b id="s-total">0</b></span>
+      <span>left <b id="s-left">0</b></span>
+      <span>model right as is <b id="s-model">—</b></span>
+      <span>streak <b id="s-streak">0</b></span>
+      <span>per minute <b id="s-speed">—</b></span>
+      <span class="next-badge" id="s-next"></span>
+    </div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <main id="main">
+    <section class="stage">
+      <div class="canvas" id="canvas">
+        <img id="photo" alt="Gauge photo">
+        <svg id="overlay" aria-hidden="true"></svg>
+        <canvas class="loupe" id="loupe" width="264" height="264" hidden></canvas>
+      </div>
+      <div class="attrib" id="attrib"></div>
+    </section>
+    <aside>
+      <div class="legend" id="legend">
+        <button type="button" class="pick" data-name="center"><i class="dot" style="background:var(--c-center)"></i>1 needle pivot</button>
+        <button type="button" class="pick" data-name="tip"><i class="dot" style="background:var(--c-tip)"></i>2 needle tip</button>
+        <button type="button" class="pick" data-name="min_end"><i class="dot" style="background:var(--c-min)"></i>3 scale start</button>
+        <button type="button" class="pick" data-name="max_end"><i class="dot" style="background:var(--c-max)"></i>4 scale end</button>
+        <button type="button" class="pick" data-name="box0"><i class="dot" style="background:var(--c-box)"></i>5 dial box: corner ↖</button>
+        <button type="button" class="pick" data-name="box1"><i class="dot" style="background:var(--c-box)"></i>6 dial box: corner ↘</button>
+      </div>
+      <p class="hint">The model has placed the points. All in place: "Right". If not, drag a point (grab near it, a magnifier appears) or choose it with a button above (or keys 1-6) and tap where it belongs. Scale start and end: the outer end of the first and last tick.</p>
+      <div class="fields">
+        <label class="f">lowest number<input id="f-low" inputmode="decimal" autocomplete="off"></label>
+        <label class="f">highest number<input id="f-high" inputmode="decimal" autocomplete="off"></label>
+        <label class="f">reading<input id="f-reading" inputmode="decimal" autocomplete="off"></label>
+      </div>
+      <div class="flags">
+        <label><input type="checkbox" id="g-notsingle"> not one needle / not an analog gauge</label>
+        <label><input type="checkbox" id="g-two"> two scales</label>
+        <label><input type="checkbox" id="g-unclear"> hard to see</label>
+      </div>
+      <div class="buttons">
+        <button class="primary" id="b-ok">Right ✓</button>
+        <button id="b-back">← Back</button>
+        <button id="b-skip">Skip</button>
+      </div>
+      <p class="hint">Keys: Enter: right or save; X: not a gauge / not one needle (and next); S: skip; ←: back. Several gauges in the photo: put the box (5, 6) on one, the clearest. Two scales: start, end and numbers of the outer scale, and tick "two scales".</p>
+    </aside>
+  </main>
+  <div class="done-state" id="done" hidden>
+    <h2 style="margin:0 0 8px">All labelled</h2>
+    <p class="hint" style="font-size:.95rem">Thank you. You can close the page: the labels are saved.</p>
+  </div>
+</div>
+<div class="confetti" id="confetti"></div>
+
+<script>
+(() => {
+  const NAMES = ["center", "tip", "min_end", "max_end", "box0", "box1"];
+  const COLORS = { center: "--c-center", tip: "--c-tip", min_end: "--c-min", max_end: "--c-max", box0: "--c-box", box1: "--c-box" };
+  const LEVELS = [[0, "Trainee"], [25, "Inspector"], [50, "Instrument fitter"], [100, "Metrologist"], [150, "Senior metrologist"], [200, "Chief metrologist"]];
+  const $ = (id) => document.getElementById(id);
+  let tasks = [], labels = {}, idx = 0, cur = null, dirty = new Set(), local = false;
+  let streak = 0, sessionStart = Date.now(), sessionDone = 0, shownAt = Date.now(), lastLevel = null;
+
+  const num = (v) => { const s = String(v ?? "").trim().replace(",", "."); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : null; };
+  const fmt = (v) => v === null || v === undefined ? "" : String(Math.round(v * 1000) / 1000);
+  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+  function levelFor(n) { let name = LEVELS[0][1], next = null; for (const [k, v] of LEVELS) { if (n >= k) name = v; else { next = [k, v]; break; } } return { name, next }; }
+
+  function stats() {
+    const vals = Object.values(labels);
+    const done = vals.filter((l) => l.status === "approved" || l.status === "corrected").length;
+    const skipped = vals.filter((l) => l.status === "skipped").length;
+    const approved = vals.filter((l) => l.status === "approved").length;
+    const total = tasks.length;
+    $("s-done").textContent = done; $("s-total").textContent = total;
+    $("s-left").textContent = Math.max(0, total - done - skipped);
+    $("s-model").textContent = done ? Math.round(100 * approved / done) + "%" : "—";
+    $("s-streak").textContent = streak;
+    const mins = (Date.now() - sessionStart) / 60000;
+    $("s-speed").textContent = sessionDone >= 2 && mins > 0.5 ? (sessionDone / mins).toFixed(1) : "—";
+    $("bar").style.width = total ? (100 * (done + skipped) / total).toFixed(1) + "%" : "0";
+    const { name, next } = levelFor(done);
+    $("level").textContent = name;
+    $("s-next").textContent = next ? `${next[0] - done} to "${next[1]}"` : "top rank";
+    if (lastLevel !== null && name !== lastLevel) celebrate(`New rank: ${name}!`);
+    lastLevel = name;
+    return { done, skipped, total };
+  }
+
+  function toast(text) {
+    const t = document.createElement("div"); t.className = "toast"; t.textContent = text; document.body.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+  function celebrate(text) {
+    toast(text);
+    const box = $("confetti"); const colors = ["--c-center", "--c-tip", "--c-min", "--c-max", "--c-box", "--accent"].map(css);
+    for (let i = 0; i < 60; i++) {
+      const p = document.createElement("i"); p.style.left = Math.random() * 100 + "vw"; p.style.background = colors[i % colors.length];
+      p.style.animationDelay = Math.random() * 0.5 + "s"; box.appendChild(p); setTimeout(() => p.remove(), 2400);
+    }
+  }
+
+  function pointsFrom(task) {
+    const lab = labels[task.id];
+    const src = lab && lab.points ? { ...lab.points, box: lab.box } : { ...task.pre };
+    const box = src.box || task.pre.box;
+    // keep every mark on the photo, so each one can be seen and grabbed
+    const c = (p) => [Math.max(0, Math.min(task.w, p[0])), Math.max(0, Math.min(task.h, p[1]))];
+    return { center: c(src.center), tip: c(src.tip), min_end: c(src.min_end), max_end: c(src.max_end),
+             box0: c([box[0], box[1]]), box1: c([box[2], box[3]]) };
+  }
+
+  // The photo is drawn with object-fit: contain, so the picture can be
+  // narrower (or shorter) than its element: map through the real picture.
+  function picRect() {
+    const r = $("photo").getBoundingClientRect(); const task = tasks[idx];
+    const k = Math.min(r.width / task.w, r.height / task.h);
+    return { left: r.left + (r.width - task.w * k) / 2, top: r.top + (r.height - task.h * k) / 2, k };
+  }
+
+  let active = null;
+  function pick(name) {
+    active = active === name ? null : name;
+    for (const b of document.querySelectorAll(".pick")) b.classList.toggle("active", b.dataset.name === active);
+  }
+  for (const b of document.querySelectorAll(".pick")) b.addEventListener("click", () => pick(b.dataset.name));
+
+  function show(i) {
+    if (!tasks.length) return;
+    const left = tasks.findIndex((t) => !labels[t.id]);
+    if (i >= tasks.length || i < 0) { i = left; }
+    if (i === -1) { $("main").hidden = true; $("done").hidden = false; stats(); return; }
+    $("main").hidden = false; $("done").hidden = true;
+    idx = i; const task = tasks[idx]; const lab = labels[task.id];
+    cur = pointsFrom(task); dirty = new Set(); shownAt = Date.now();
+    if (active) pick(active);  // a new photo starts with no mark chosen
+    const img = $("photo"); img.src = task.src;
+    $("f-low").value = fmt(lab?.low ?? task.pre.low); $("f-high").value = fmt(lab?.high ?? task.pre.high);
+    $("f-reading").value = fmt(lab?.reading ?? task.pre.reading);
+    $("g-notsingle").checked = !!lab?.flags?.not_single; $("g-two").checked = !!lab?.flags?.two_scales; $("g-unclear").checked = !!lab?.flags?.unclear;
+    const a = $("attrib"); a.textContent = "";
+    a.append(`${idx + 1} / ${tasks.length} · ${task.title} · ${task.author || "author unknown"} · ${task.license} · `);
+    if (/^https:\/\//.test(task.page)) { const l = document.createElement("a"); l.href = task.page; l.target = "_blank"; l.rel = "noopener"; l.textContent = "source"; a.append(l); }
+    if (lab) a.append(` · already labelled (${lab.status === "approved" ? "right" : lab.status === "corrected" ? "corrected" : "skipped"})`);
+    updateButton(); draw();
+  }
+
+  function updateButton() {
+    const fieldsChanged = ["f-low", "f-high", "f-reading"].some((id) => $(id).dataset.touched === "1");
+    $("b-ok").textContent = dirty.size || fieldsChanged ? "Save correction" : "Right ✓";
+  }
+
+  function draw() {
+    const svg = $("overlay"); const task = tasks[idx]; if (!task || !cur) return;
+    svg.setAttribute("viewBox", `0 0 ${task.w} ${task.h}`);
+    const s = Math.max(task.w, task.h) / 600;
+    const line = (a, b, color, w, dash) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${color}" stroke-width="${w * s}" ${dash ? `stroke-dasharray="${6 * s} ${4 * s}"` : ""} stroke-linecap="round"/>`;
+    const c = (n) => css(COLORS[n]);
+    let out = "";
+    const [b0, b1] = [cur.box0, cur.box1];
+    out += `<rect x="${Math.min(b0[0], b1[0])}" y="${Math.min(b0[1], b1[1])}" width="${Math.abs(b1[0] - b0[0])}" height="${Math.abs(b1[1] - b0[1])}" fill="none" stroke="${c("box0")}" stroke-width="${2 * s}" stroke-dasharray="${8 * s} ${5 * s}"/>`;
+    out += line(cur.center, cur.min_end, c("min_end"), 1.5, true) + line(cur.center, cur.max_end, c("max_end"), 1.5, true);
+    out += line(cur.center, cur.tip, c("tip"), 3, false);
+    for (const n of NAMES) {
+      const [x, y] = cur[n]; const r = (n.startsWith("box") ? 6 : 8) * s;
+      out += `<circle cx="${x}" cy="${y}" r="${r}" fill="${c(n)}" fill-opacity="${dirty.has(n) ? 1 : .85}" stroke="#fff" stroke-width="${2 * s}"/>`;
+    }
+    svg.innerHTML = out;
+  }
+
+  // dragging: grab the nearest mark within reach, show a magnifier
+  let drag = null;
+  function toImage(ev) {
+    const p = picRect();
+    return [(ev.clientX - p.left) / p.k, (ev.clientY - p.top) / p.k, p];
+  }
+  $("canvas").addEventListener("pointerdown", (ev) => {
+    if (!cur) return; const [x, y, p] = toImage(ev); const task = tasks[idx];
+    if (active) {  // a mark chosen with its button: put it where the finger is
+      cur[active] = [Math.max(0, Math.min(task.w, x)), Math.max(0, Math.min(task.h, y))];
+      dirty.add(active); drag = { name: active, dx: 0, dy: 0 }; draw(); updateButton();
+    } else {
+      const reach = 64 / p.k; let best = null, bd = Infinity;
+      for (const n of NAMES) { const d = Math.hypot(cur[n][0] - x, cur[n][1] - y); if (d < bd) { bd = d; best = n; } }
+      if (bd > reach) return;
+      drag = { name: best, dx: cur[best][0] - x, dy: cur[best][1] - y };
+    }
+    $("canvas").setPointerCapture(ev.pointerId); ev.preventDefault(); loupe(ev);
+  });
+  $("canvas").addEventListener("pointermove", (ev) => {
+    if (!drag) return; const [x, y] = toImage(ev); const task = tasks[idx];
+    cur[drag.name] = [Math.max(0, Math.min(task.w, x + drag.dx)), Math.max(0, Math.min(task.h, y + drag.dy))];
+    dirty.add(drag.name); draw(); updateButton(); loupe(ev);
+  });
+  const end = () => { drag = null; $("loupe").hidden = true; };
+  $("canvas").addEventListener("pointerup", end); $("canvas").addEventListener("pointercancel", end);
+
+  function loupe(ev) {
+    const L = $("loupe"), img = $("photo"); if (!drag || !img.complete) return;
+    const pr = picRect(), cr = $("canvas").getBoundingClientRect();
+    const p = cur[drag.name]; const sx = pr.k;
+    const px = p[0] * sx + (pr.left - cr.left), py = p[1] * sx + (pr.top - cr.top);
+    L.hidden = false; L.style.left = Math.min(cr.width - 132, Math.max(0, px - 66)) + "px"; L.style.top = Math.max(0, py - 170) + "px";
+    const g = L.getContext("2d"); const zoom = 4, half = 132 / zoom / 2 / sx;
+    g.clearRect(0, 0, 264, 264);
+    g.drawImage(img, p[0] - half, p[1] - half, half * 2, half * 2, 0, 0, 264, 264);
+    g.strokeStyle = css(COLORS[drag.name]); g.lineWidth = 3; g.beginPath(); g.moveTo(132, 108); g.lineTo(132, 156); g.moveTo(108, 132); g.lineTo(156, 132); g.stroke();
+  }
+
+  for (const id of ["f-low", "f-high", "f-reading"]) $(id).addEventListener("input", () => { $(id).dataset.touched = "1"; updateButton(); });
+
+  async function save(status) {
+    const task = tasks[idx]; if (!task) return;
+    const fieldsChanged = ["f-low", "f-high", "f-reading"].some((id) => $(id).dataset.touched === "1");
+    const st = status || (dirty.size || fieldsChanged ? "corrected" : "approved");
+    const doc = { status: st, points: { center: cur.center.map(Math.round), tip: cur.tip.map(Math.round), min_end: cur.min_end.map(Math.round), max_end: cur.max_end.map(Math.round) },
+      box: [cur.box0[0], cur.box0[1], cur.box1[0], cur.box1[1]].map(Math.round), low: num($("f-low").value), high: num($("f-high").value), reading: num($("f-reading").value),
+      flags: { not_single: $("g-notsingle").checked, two_scales: $("g-two").checked, unclear: $("g-unclear").checked },
+      moved: [...dirty], seconds: Math.round((Date.now() - shownAt) / 1000), at: new Date().toISOString() };
+    labels[task.id] = doc;
+    for (const id of ["f-low", "f-high", "f-reading"]) $(id).dataset.touched = "";
+    if (st === "skipped") streak = 0; else { streak += 1; sessionDone += 1; }
+    const { done } = stats();
+    if ([25, 50, 100, 150, 200].includes(done) && st !== "skipped") celebrate(`${done} done!`);
+    else if (streak && streak % 10 === 0) toast(`${streak} in a row`);
+    // move on first, so a quick second key press acts on the next photo, not this one again
+    const next = tasks.findIndex((t, k) => k > idx && !labels[t.id]);
+    show(next);
+    if (local) {
+      try { const r = await fetch("/api/labels/" + encodeURIComponent(task.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(doc) }); if (!r.ok) throw new Error(r.status); }
+      catch (e) { banner("Not saved (" + e.message + "). Is the labelling server running?"); }
+    }
+    else { try { localStorage.setItem("labels", JSON.stringify(labels)); } catch (e) {} }
+  }
+  function banner(text) { const b = $("banner"); b.textContent = text; b.hidden = false; }
+
+  $("b-ok").addEventListener("click", () => save());
+  $("b-skip").addEventListener("click", () => save("skipped"));
+  $("b-back").addEventListener("click", () => show(Math.max(0, idx - 1)));
+  document.addEventListener("keydown", (ev) => {
+    if (ev.target.tagName === "INPUT" && ev.key !== "Enter") return;
+    if (ev.target.tagName !== "INPUT" && /^[1-6]$/.test(ev.key)) { pick(NAMES[Number(ev.key) - 1]); return; }
+    if (ev.key === "Escape") { if (active) pick(active); return; }
+    if (ev.key === "Enter") { ev.preventDefault(); save(); }
+    else if (ev.key === "s" || ev.key === "S") save("skipped");
+    else if (ev.key === "ArrowLeft") show(Math.max(0, idx - 1));
+    else if (ev.target.tagName !== "INPUT" && "xX".includes(ev.key)) { $("g-notsingle").checked = true; save(); }
+  });
+  $("photo").addEventListener("load", draw);
+  window.addEventListener("resize", draw);
+
+  async function start() {
+    try { tasks = await (await fetch("tasks.json")).json(); } catch (e) { banner("The photo list (tasks.json) did not load."); return; }
+    // Served by server.py: labels go to labels.json next to the site. Without it, they stay in this browser.
+    try { const r = await fetch("/api/labels", { cache: "no-store" }); if (r.ok) { labels = await r.json(); local = true; } } catch (e) {}
+    if (local) { stats(); show(tasks.findIndex((t) => !labels[t.id])); return; }
+    try { labels = JSON.parse(localStorage.getItem("labels") || "{}"); } catch (e) { labels = {}; }
+    stats(); show(tasks.findIndex((t) => !labels[t.id]));
+    banner("No labelling server: labels are kept only in this browser.");
+  }
+  start();
+})();
+</script>

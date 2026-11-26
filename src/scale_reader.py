@@ -1,0 +1,226 @@
+"""Scale stage: read every number printed on the dial, sort them,
+tie each to its place on the scale, and read the needle against all of them.
+
+  1. Text with positions comes from macOS's built-in text recognition
+     (tools/ocr, Vision framework). Only short numeric tokens inside the dial
+     ring are kept; serial numbers, "bar" and the like drop out.
+  2. Each number's place on the scale is its angle around the needle's pivot.
+  3. The numbers are ordered by value and walked around the dial; the walking
+     direction is the one in which the angles grow together with the values.
+     Numbers that break that order (misreads) are dropped, keeping the
+     longest consistent run.
+  4. The needle's angle is interpolated between the two numbers it falls
+     between (extrapolated past the ends from the nearest pair).
+
+Nothing here assumes how many numbers there are, that they are evenly spaced,
+or that the scale is symmetric.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+import subprocess
+from pathlib import Path
+
+from geometry import angle
+
+OCR = Path(__file__).resolve().parent.parent / "tools" / "ocr"
+_NUMBER = re.compile(r"^[-+−–]?\d+(?:[.,]\d+)?$")
+
+
+_RAPID = None
+
+
+def run_ocr(paths: list[Path]) -> dict[str, list[dict]]:
+    """Text with boxes for many images in one call of the OCR tool. GAUGE_OCR=rapid: RapidOCR
+    (open, tools/ocr_rapid.py in .venv-ocr; 26.11, release v1: on 546 MeasureBench dials its
+    numbers read 191 right against 159 for macOS Vision, same pivot and tip), one process kept."""
+    import os
+    if os.environ.get("GAUGE_OCR") == "rapid":
+        global _RAPID
+        root = Path(__file__).resolve().parent.parent
+        if _RAPID is None:
+            _RAPID = subprocess.Popen([os.environ.get("GAUGE_OCR_PYTHON", str(root / ".venv-ocr" / "bin" / "python")), str(root / "tools" / "ocr_rapid.py"), "--serve"],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+        found = {}
+        for p in paths:
+            _RAPID.stdin.write(f"{p}\n")
+            _RAPID.stdin.flush()
+            item = json.loads(_RAPID.stdout.readline())
+            found[str(p)] = item["texts"]
+        return found
+    out = subprocess.run([str(OCR), *map(str, paths)], capture_output=True, text=True, check=True).stdout
+    found = {}
+    for line in out.splitlines():
+        item = json.loads(line)
+        found[item["image"]] = item["texts"]
+    return found
+
+
+def numbers(texts: list[dict], center, radius: float) -> list[tuple[float, float, float]]:
+    """(value, x, y) for short numeric tokens inside the dial ring."""
+    return [(v, x, y) for v, x, y, _ in numbers_with_confidence(texts, center, radius)]
+
+
+def numbers_with_confidence(texts: list[dict], center, radius: float) -> list[tuple[float, float, float, float]]:
+    """(value, x, y, recognizer confidence) for short numeric tokens inside the dial ring."""
+    kept = []
+    for t in texts:
+        for token in t["text"].replace("−", "-").replace("–", "-").split():
+            if not _NUMBER.match(token) or len(token.lstrip("-+")) > 4:
+                continue
+            x, y, w, h = t["box"]
+            cx, cy = x + w / 2, y + h / 2
+            # A token split from "-2 bar" keeps the box of the whole text; use it anyway.
+            r = math.dist((cx, cy), center)
+            if 0.25 * radius <= r <= 1.05 * radius:
+                kept.append((float(token.replace(",", ".")), cx, cy, float(t.get("confidence", 0.0))))
+    # The same value read twice: keep the first.
+    seen, unique = set(), []
+    for v, x, y, c in kept:
+        if v not in seen:
+            seen.add(v)
+            unique.append((v, x, y, c))
+    return unique
+
+
+def _longest_increasing(positions: list[float]) -> list[int]:
+    """Indices of the longest strictly increasing subsequence."""
+    best: list[list[int]] = []
+    for i, p in enumerate(positions):
+        chain = [i]
+        for prev in best:
+            if positions[prev[-1]] < p and len(prev) + 1 > len(chain):
+                chain = prev + [i]
+        best.append(chain)
+    return max(best, key=len) if best else []
+
+
+def anchors(found: list[tuple[float, float, float]], center) -> list[tuple[float, float]]:
+    """(position along the scale in degrees, value), ordered, misreads removed."""
+    if len(found) < 2:
+        return []
+    found = sorted(found, key=lambda item: item[0])
+    angles = [angle((x, y), center) for _, x, y in found]
+    choice = []
+    for direction in (-1.0, 1.0):
+        pos = [(direction * (a - angles[0])) % 360 for a in angles]
+        keep = _longest_increasing(pos)
+        # Ties go to clockwise (direction -1 with these angles): nearly every
+        # dial's values grow clockwise. A longest-span rule instead lost 6
+        # points, because adjacent numbers tie as well and sit the short way.
+        choice.append((len(keep), direction == -1.0, direction, keep, pos))
+    _, _, direction, keep, pos = max(choice)
+    return [(pos[i], found[i][0]) for i in keep], direction, angles[0]
+
+
+def read(center, tip, found) -> float | None:
+    result = anchors(found, center)
+    if not result or len(result[0]) < 2:
+        return None
+    marks, direction, start = result
+    t = (direction * (angle(tip, center) - start)) % 360
+    last = marks[-1][0]
+    if t > last + (360 - last) / 2:  # in the gap below the lowest number
+        t -= 360
+    for i in range(len(marks) - 1):
+        if t <= marks[i + 1][0] or i == len(marks) - 2:
+            (p0, v0), (p1, v1) = marks[i], marks[i + 1]
+            return v0 + (t - p0) / (p1 - p0) * (v1 - v0)
+    return None
+
+
+# ---------------------------------------------------------------- rules v2
+# Chosen on real photos (MeasureBench) after reading the stored text
+# recognition of ammeters (HISTORY.md, step 16): on panel meters the numbers
+# sit above the arc, at 1.1-1.4 x the scale radius; labels such as
+# "BP - 670", "CLASS 2.5", "SD- 50" put foreign numbers inside the ring.
+
+import itertools as _itertools  # noqa: E402
+
+import numpy as _np  # noqa: E402
+
+
+def numbers_v2(texts, center, radius, inner=0.25, outer=1.6, whole_number_texts=True, one_arc=True):
+    """(value, x, y, confidence) like numbers_with_confidence, with three rules:
+    a wider ring; only texts made of numbers alone (no letters around them);
+    only the numbers that share one distance from the pivot (+-15%)."""
+    kept, seen = [], set()
+    for t in texts:
+        tokens = t["text"].replace("−", "-").replace("–", "-").split()
+        nums = [k for k in tokens if _NUMBER.match(k) and len(k.lstrip("-+")) <= 4]
+        if not nums or (whole_number_texts and len(nums) != len(tokens)):
+            continue
+        x, y, w, h = t["box"]
+        cx, cy = x + w / 2, y + h / 2
+        d = math.dist((cx, cy), center) / max(radius, 1.0)
+        if inner <= d <= outer:
+            for k in nums:
+                v = float(k.replace(",", "."))
+                if v not in seen:
+                    seen.add(v)
+                    kept.append((v, cx, cy, float(t.get("confidence", 0.0)), d))
+    if one_arc and len(kept) >= 3:
+        best = None
+        for ref in (d for *_, d in kept):
+            keep = [k for k in kept if abs(k[4] - ref) <= 0.15 * ref]
+            if best is None or len(keep) > len(best):
+                best = keep
+        kept = best
+    return [(v, x, y, c) for v, x, y, c, _ in kept]
+
+
+def _needle_position(marks, direction, start, center, tip):
+    t = (direction * (angle(tip, center) - start)) % 360
+    last = marks[-1][0]
+    if t > last + (360 - last) / 2:
+        t -= 360
+    return t
+
+
+def _piecewise(marks, t):
+    for i in range(len(marks) - 1):
+        if t <= marks[i + 1][0] or i == len(marks) - 2:
+            (p0, v0), (p1, v1) = marks[i], marks[i + 1]
+            return v0 + (t - p0) / (p1 - p0) * (v1 - v0)
+    return None
+
+
+def _line(marks, t, need_share):
+    """value = a * position + b over the marks, outliers dropped (3% of the
+    read span); None if fewer than 3 marks or too few on the line."""
+    if len(marks) < 3:
+        return None
+    pos = _np.array([p for p, _ in marks])
+    val = _np.array([v for _, v in marks])
+    tol = 0.03 * (val.max() - val.min()) or 1e-6
+    best = None
+    for i, j in _itertools.combinations(range(len(marks)), 2):
+        if pos[j] == pos[i]:
+            continue
+        a = (val[j] - val[i]) / (pos[j] - pos[i])
+        inl = _np.abs(a * pos + (val[i] - a * pos[i]) - val) <= tol
+        if best is None or inl.sum() > best.sum():
+            best = inl
+    if best is None or best.sum() < 3 or best.mean() < need_share:
+        return None
+    a, b = _np.polyfit(pos[best], val[best], 1)
+    return float(a * t + b)
+
+
+def read_v2(center, tip, found, fit="auto"):
+    """Like read(); fit "auto": one straight line through the numbers when at
+    least 75% of them lie on it (a linear scale with a misread number dropped),
+    otherwise interpolate between the two numbers around the needle."""
+    result = anchors(found, center)
+    if not result or len(result[0]) < 2:
+        return None
+    marks, direction, start = result
+    t = _needle_position(marks, direction, start, center, tip)
+    if fit in ("auto", "line"):
+        v = _line(marks, t, need_share=0.75 if fit == "auto" else 0.0)
+        if v is not None:
+            return v
+    return _piecewise(marks, t)

@@ -1,0 +1,72 @@
+"""Read analog dial gauges from photos: the value, the scale numbers it was read between, a confidence.
+
+usage: python read.py photo.jpg [photo2.jpg ...] [--votes 5]
+
+One JSON line per photo. The settings are those of the build measured in the README (V5R):
+five reads with slightly changed dial boxes, the median kept.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "src"))
+os.environ.setdefault("GAUGE_OCR", "rapid")  # open text recognition (RapidOCR); unset it on a Mac with tools/ocr built for macOS Vision
+
+from reader import GaugeReader  # noqa: E402
+
+W = HERE / "weights"
+
+
+def build(votes: int = 5) -> GaugeReader:
+    return GaugeReader(
+        letterbox=True, fallback=False,
+        dial=W / "dial.safetensors", points4=W / "points4.safetensors", points7=W / "points7.safetensors",
+        router=W / "router", numbers=W / "numbers.safetensors", needle=W / "needle.safetensors",
+        reader=W / "reader.safetensors", reader_mode="both", tipwin=W / "tipwin.safetensors", tipwin_rule="weighted",
+        scale_filter="row", mult_rule="v2", n2_guard=90.0, tach=W / "tachometer.json", radius_tol=0.25, tip_ring=0.6,
+        vote=votes,
+    )
+
+
+def step_of(numbers):
+    values = sorted(set(numbers))
+    gaps = sorted(b - a for a, b in zip(values, values[1:]) if b > a)
+    if not gaps:
+        return None
+    mid = len(gaps) // 2
+    return gaps[mid] if len(gaps) % 2 else (gaps[mid - 1] + gaps[mid]) / 2
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("photos", nargs="+")
+    ap.add_argument("--votes", type=int, default=5, choices=range(1, 10), help="reads per photo (1 is about 5x faster)")
+    args = ap.parse_args()
+    reader = build(args.votes)
+    for photo in args.photos:
+        r = reader.read(photo)
+        step = step_of(r.get("numbers_read") or [])
+        value = r.get("value")
+        rounded = None if value is None or not step else round(round(value / (step / 10)) * (step / 10), 6)
+        s = r.get("steps") or {}
+        box = s.get("dial_box")
+
+        def to_photo(p):  # the reader keeps points in the 512 x 512 dial cut-out
+            if not box or not p:
+                return None
+            return [round(box[0] + p[0] * (box[2] - box[0]) / 512, 1), round(box[1] + p[1] * (box[3] - box[1]) / 512, 1)]
+        print(json.dumps({
+            "photo": str(photo), "value": rounded if rounded is not None else value, "value_raw": value,
+            "scale_numbers": r.get("numbers_read"), "confidence": r.get("confidence"), "decision": r.get("decision"),
+            "dial_box": box, "pivot": to_photo(s.get("center")), "tip": to_photo(s.get("tip")),  # photo pixels
+        }), flush=True)
+
+
+if __name__ == "__main__":
+    main()
