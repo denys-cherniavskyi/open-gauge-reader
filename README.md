@@ -12,7 +12,8 @@ a confidence.
   runs locally, and says when a reading should be checked.
 - **To test small models where errors are visible.** Large vision-language models still struggle to read
   a needle against a scale. We wanted to see how far one small frozen model with tiny task heads can go,
-  and where it breaks: on MeasureBench's dial questions it is on par with Gemini 2.5 Pro.
+  and where it breaks: on MeasureBench's dial questions it is on par with Gemini 2.5 Pro and behind newer
+  large models (Doubao-Seed-2.0-Pro, Gemini 3.1 Pro, GPT-5.4).
 - **As a teacher.** It is also the teacher for the next step: one small model that reads gauges with no
   hand-written code.
 
@@ -62,7 +63,8 @@ reproduces the paper's Table 2).
 - By kind: far ahead on pressure gauges and ammeters, behind on fuel gauges (0 of 14 against 11), which
   have "E", "½" and "F" instead of numbers ([chart](docs/figures/by-kind.png),
   [where each one wins](docs/figures/examples-ours-right.jpg), [and loses](docs/figures/examples-gemini-right.jpg)).
-- Newer large models score higher on the benchmark as a whole; see [docs/story.md](docs/story.md), section 2.
+- Newer large models are ahead on dials too: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 32.6% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
+  Gemini 2.5 Pro and GPT-5, so only those two are compared question by question.
 
 As error within a share of the scale span:
 - drawn gauges, [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) test
@@ -188,12 +190,25 @@ This repository grows in tagged versions; v1 stays available.
 ## Related work
 
 The same decomposition was described before us by [Howells et al. 2021](https://openaccess.thecvf.com/content/CVPR2021W/MAI/html/Howells_Real-Time_Analogue_Gauge_Transcription_on_Mobile_Phone_CVPRW_2021_paper.html)
-and [Reitsma et al. 2024](https://arxiv.org/abs/2404.08785) ([code](https://github.com/ethz-asl/analog_gauge_reader));
-the closest open project is [uhyon/mv2npp-gauge-reading](https://github.com/uhyon/mv2npp-gauge-reading).
+and [Reitsma et al. 2024](https://arxiv.org/abs/2404.08785) ([code](https://github.com/ethz-asl/analog_gauge_reader)).
+Reitsma et al. also use a frozen pretrained encoder (DINOv2) with a small head, read the range from the
+printed numbers with text recognition and need no knowledge of the gauge; reading the range with text
+recognition goes back at least to [Li et al. 2020](https://pmc.ncbi.nlm.nih.gov/articles/PMC7589492) and
+Dumberger et al. 2020 (ETFA). What is new here is the combination (one frozen encoder of a small
+vision-language model for the dial, pivot, tip, scale ends and number places, plus open text recognition)
+and the test on MeasureBench, which nothing here learnt from. The closest open project is
+[uhyon/mv2npp-gauge-reading](https://github.com/uhyon/mv2npp-gauge-reading). Real gauge photos with needle
+keypoints were published before: [Pointer-10K](https://gitee.com/cnjanus/VectorDetectionNetwork) (CC BY-NC-SA 4.0) and sets on Roboflow Universe under CC BY 4.0
+such as [ahns-workspace/gauge-mzcnz](https://universe.roboflow.com/ahns-workspace/gauge-mzcnz) and [hustlegrad/analog-gauge-reading-v4tii](https://universe.roboflow.com/hustlegrad/analog-gauge-reading-v4tii), which do not record where each photo comes from;
+our set records the author, licence and source of every photo.
 What we took from each and what we changed: [docs/story.md](docs/story.md), section 2.
 
 ## Versions
 
+- **v1.2.3:** corrections after a wider literature review: newer large models are ahead on dials
+  (not only on the benchmark as a whole); real gauge photos with needle keypoints were published before
+  (Pointer-10K, Roboflow Universe); prior work on frozen encoders and on reading the range with text
+  recognition (Reitsma et al. 2024, Li et al. 2020).
 - **v1.2.2:** `docs/story.md`: the mlx-vlm trainer bug we met in 0.7.11 is fixed in mlx-vlm 0.8.0.
 - **v1.2.1:** `training/read_folder.py` no longer looks for a router outside this repository;
   the whole training chain checked end to end (`QUICK=1 bash training/train_all.sh`).

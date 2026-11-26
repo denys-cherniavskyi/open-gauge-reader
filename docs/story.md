@@ -72,9 +72,10 @@ were there first. What each line of work did, and what we took from it:
 | DialBench, Wang et al. 2025 [2] | RPM-10K (10,730 industrial photos) and MRLM, a VLM with physical relation injection | 62.4% within 1% after training on RPM-10K | in their words, it "struggles to predict well on meter images it has never seen before" | our third test set, never trained on (Fig. 8) |
 
 MeasureBench [1] also reports reinforcement fine-tuning (GRPO) on synthetic gauges: Qwen2.5-VL-7B goes
-from 14.6% to 19.7% on real photos. Newer large models do better than the ones above: the MeasureBench
-project page lists Gemini 3.1 Pro at 36.1% and Doubao-Seed-2.0-Pro at 41.7% on the whole real-world
-split (all instrument kinds, not only dials), and InSituMeasure [12] reports 53–65% on its pressure
+from 14.6% to 19.7% on real photos. Newer large models do better than the ones above, on dials too: on the
+711 real dial questions (value and unit) the MeasureBench project page lists Doubao-Seed-2.0-Pro at 48.0%,
+Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5% (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; read on 27 November
+2026), and 41.7% and 36.1% for the first two on the whole real-world split, and InSituMeasure [12] reports 53–65% on its pressure
 gauge category for the strongest models. The contrast "large models cannot read gauges" is fading; the
 fair comparison is with models of a similar size and cost.
 
@@ -201,7 +202,8 @@ the question, as the models get it too; from the image alone an earlier build sc
 
 Two caveats. The reader's rules were chosen while looking at its misses on the real photos, so the real
 numbers favour it; the synthetic split is the clean comparison. And the comparison is with the models
-the benchmark published answers for; newer large models score higher overall (§2).
+the benchmark published answers for; newer large models are ahead on dials as well: 48.0%, 41.8% and
+39.5% on the 711 dial questions with the unit, against 32.6% here (§2).
 
 By instrument kind (Fig. 6), the reader is ahead on pressure gauges (43% against 22%), ammeters, scales
 and blood pressure gauges, close on speedometers and thermometers, and far behind on fuel gauges: 0 of
@@ -279,8 +281,10 @@ is right on 57% of them, against 31% on the photos it marks "check".
 
 758 real photos of analog gauges from [Wikimedia Commons](https://commons.wikimedia.org/) and
 [Openverse](https://openverse.org/), free licences only (CC0, public domain, CC BY, CC BY-SA), authors
-credited per photo. **Why a new set:** we found no set of real gauge photos with needle keypoints under a
-free licence; the published ones are synthetic, closed, non-commercial or without a licence. Real photos
+credited per photo. **Why a new set:** real gauge photos with needle keypoints were published before, but
+Pointer-10K [20] is non-commercial (CC BY-NC-SA 4.0) and the CC BY 4.0 sets on Roboflow Universe [21] do
+not record where each photo comes from; the others are synthetic, closed or without a licence. Here every
+photo has its author, licence and source page recorded, each a free licence chosen by its author. Real photos
 matter: a reader trained on drawn gauges alone read 2.2% of MeasureBench's real dials. Each has the needle pivot, the needle tip and the
 dial box; 277 also have the scale ends, the lowest and highest numbers and the reading. Photos that look
 like a MeasureBench image (perceptual hash), and the Commons files MeasureBench took, were removed.
@@ -378,3 +382,9 @@ Built over four days (23–26 November 2026) on one laptop, with [Claude](https:
 18. Blaizzy and contributors. *mlx-vlm: vision-language models on MLX.* [GitHub](https://github.com/Blaizzy/mlx-vlm).
 19. A. Marafioti, O. Zohar et al. *SmolVLM: Redefining small and efficient multimodal models.*
     [arXiv:2504.05299](https://arxiv.org/abs/2504.05299).
+20. Z. Dong, Y. Gao, Y. Yan, F. Chen. *Vector Detection Network: An Application Study on Robots Reading
+    Analog Meters in the Wild.* IEEE Transactions on Artificial Intelligence 2(5), 2021.
+    [arXiv:2105.14522](https://arxiv.org/abs/2105.14522); Pointer-10K: [code and data](https://gitee.com/cnjanus/VectorDetectionNetwork), CC BY-NC-SA 4.0.
+21. Roboflow Universe gauge keypoint sets, CC BY 4.0, for example
+    [ahns-workspace/gauge-mzcnz](https://universe.roboflow.com/ahns-workspace/gauge-mzcnz) (10,001 images) and
+    [hustlegrad/analog-gauge-reading-v4tii](https://universe.roboflow.com/hustlegrad/analog-gauge-reading-v4tii) (326 images); read on 27 November 2026.
