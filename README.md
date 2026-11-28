@@ -4,6 +4,10 @@ Reads analog dial gauges from photos with a 256M-parameter vision model and geom
 model is called at any step. Photo in, value out, with the scale numbers it was read between and
 a confidence.
 
+Try it in the browser: [demo on Hugging Face Spaces](https://huggingface.co/spaces/denys-cherniavskyi/open-gauge-reader)
+(the PyTorch backend on a CPU). The write-up: [`docs/story.md`](docs/story.md), also as a
+[Hugging Face article](https://huggingface.co/blog/denys-cherniavskyi/open-gauge-reader).
+
 ## Why
 
 - **For the gauges still read by hand.** Plants, labs and boiler rooms are full of analog gauges that
@@ -237,6 +241,8 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.3.1:** `docs/story.md` brought up to v1.3 (sections 10 and 11: the versions ahead, the demo, `answers/`,
+  the checks on every push); links to the demo Space and to the article on Hugging Face at the top of this README.
 - **v1.3:** runs without a Mac: the same weights on PyTorch on the CPU (`requirements-torch.txt`,
   `GAUGE_BACKEND=torch`), with answers close to the MLX build's, not identical. The unit step is in the
   package (`reader/units.py`, `evaluation/eval_units.py`, `weights/units/`), so `reproduce.sh` reruns the

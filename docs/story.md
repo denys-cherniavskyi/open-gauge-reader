@@ -455,15 +455,25 @@ That is what made it work, and it is also its limit.
 
 ## 10. Next
 
-This is the first release. Next we plan to distil the reader into one small model that answers from the
-photo and the question alone, with no hand-written code, and to widen it to clocks and other scales. The
-code and the dataset will grow in tagged versions.
+This text describes v1.3 of the repository, which grows in tagged versions; earlier tags stay available.
+Next, v1.4 reads clocks (118 of MeasureBench's 711 dial questions are clocks); v1.5 the main needle and two
+scales, with more hand-labelled photos in the dataset; v1.6 linear scales. v2.0 distils the reader into one
+small model that answers from the photo and the question alone, with no hand-written code: a student
+(SmolVLM-256M) learns from generated dials and from the reader's confident answers on open photos, and is
+measured against the reader on the same sets.
 
 ## 11. Release
 
 - Code and weights: [open-gauge-reader](https://github.com/denys-cherniavskyi/open-gauge-reader),
   Apache-2.0 (25.4 MB of weights; the base encoder downloads from Hugging Face).
 - Dataset: [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints).
+- Demo: a [Hugging Face Space](https://huggingface.co/spaces/denys-cherniavskyi/open-gauge-reader) reads a photo
+  in the browser, with the PyTorch backend on a CPU.
+- Our answer to every MeasureBench question (711 real, 330 synthetic) is in `answers/`, to compare with this
+  reader question by question; `evaluation/reproduce.sh` reruns the evaluations behind the numbers here.
+- Checked on every push (GitHub Actions): tests (`pytest`, and `pytest -m slow`, which reads two photos with
+  PyTorch on the CPU), ruff, and [osaudit](https://github.com/ASSERT-KTH/osaudit), which traces every number
+  of this text and of the README to `audit/paper_numbers.json`, or marks the reason it is not ours.
 - Every part learnt only from open data: Meter_Reading (Apache-2.0), our generated dials and the open
   photos. Nothing was trained on MeasureBench (only measured) or on RPM-10K.
 - Licences: the code and weights are Apache-2.0; this text and the charts CC BY 4.0; the figures with
