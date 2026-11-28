@@ -9,6 +9,8 @@ set in a few minutes. Results go to `results/`.
 | `eval_measurebench.py` | MeasureBench real photos (546 single-needle dials) or, with `--split synthetic_test`, the 330 single-needle dials of its synthetic split; value right by the benchmark's interval | `summary.json` (`right_rounded`), `answers.jsonl`, `overlays/` (one picture per photo: dial box, pivot, tip, numbers read) |
 | `eval_drawn.py` | goodcoffee/Meter_Reading test, 302 drawn frames: error as a share of the scale span | `summary.json` (`within_2pct`, `within_5pct`) |
 | `rpm_read.py` | RPM-10K test photos, error as a share of the range, as in the DialBench paper | `summary.json` (`within_1pct` ... `within_10pct`) |
+| `read_kind.py` | the other dial kinds of MeasureBench's 711 dial questions (compasses, gas, electricity, flow and water meters), read the same way | `answers.jsonl` |
+| `eval_units.py` | value and unit by the benchmark's rule, over the 546 single-needle photos and all 711 dial questions; the unit from `reader/units.py`, the instrument named in the question as the models also see it, fuel gauges by their own marks (`fuel_read.py`) | `summary.json`, `per_question.jsonl` (each question's value, unit, where the unit came from, right) |
 | `compare_vlms.py` | Gemini 2.5 Pro and GPT-5 on the same questions: their published answers scored with MeasureBench's rule | `compare.json`, `per_question_546.jsonl` |
 | `paired.py` | two runs side by side, photo by photo: how many each fixed and broke | printed |
 
@@ -40,8 +42,10 @@ hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_
 | Meter_Reading test, 302 frames | 90.7% within 2%, 96.7% within 5% |
 | RPM-10K, first 600 test photos | 16.2% within 1%, 27.0% within 2%, 41.7% within 5% |
 | Gemini 2.5 Pro / GPT-5 on the same 546, value | 193 / 114 |
+| MeasureBench real, 546 single-needle, value and unit (the question's instrument used) | 230 right (42.1%) |
+| MeasureBench real, all 711 dial questions, value and unit | 232 right (32.6%); clocks, which the reader does not read, count as wrong |
 
 With other versions of the libraries a photo or two may come out differently.
 
-The score on all 711 dial questions with the unit (232) needs a unit step that is not in this package
-(a unit head and rules from the printed text); `compare_vlms.py` takes it as `--ours-711`.
+`eval_units.py` scores answers already saved: run it after `eval_measurebench.py` and `read_kind.py`
+(`reproduce.sh` does). Its 232 goes to `compare_vlms.py` as `--ours-711`.

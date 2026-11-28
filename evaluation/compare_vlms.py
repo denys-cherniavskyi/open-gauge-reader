@@ -120,14 +120,16 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", default="results/measurebench-real", help="eval_measurebench.py output on the real photos")
     ap.add_argument("--synth", default="results/measurebench-synthetic", help="eval_measurebench.py output on the synthetic split")
-    ap.add_argument("--ours-711", type=int, default=232, help="this reader on all 711 dial questions with the unit (the unit step is not in the package; 232 for the release)")
+    ap.add_argument("--ours-711", type=int, default=232, help="this reader on all 711 dial questions with the unit (eval_units.py; 232 for the release)")
     ap.add_argument("--out", default="results/compare")
     args = ap.parse_args()
     out = ROOT / args.out
     out.mkdir(parents=True, exist_ok=True)
     gt = {}
     for split in ("real_world", "synthetic_test"):
-        for r in pq.read_table(ROOT / "data" / "MeasureBench" / f"{split}.parquet", columns=["question_id", "image_type", "design", "evaluator", "evaluator_kwargs"]).to_pylist():
+        for r in pq.read_table(
+            ROOT / "data" / "MeasureBench" / f"{split}.parquet", columns=["question_id", "image_type", "design", "evaluator", "evaluator_kwargs"]
+        ).to_pylist():
             gt[(split, r["question_id"])] = r
     res = {name: {} for name in MODELS}
     check = {}
@@ -138,8 +140,10 @@ def main() -> None:
                 res[name][(split, p["question_id"])] = score(p["answer"], gt[(split, p["question_id"])])
             rows = [k for k in gt if k[0] == split]
             dial = [k for k in rows if gt[k]["design"] == "dial"]
-            check[f"{name} {suffix}"] = {"overall": round(100 * sum(res[name][k]["all"] for k in rows) / len(rows), 1),
-                                         "dial": round(100 * sum(res[name][k]["all"] for k in dial) / len(dial), 1)}
+            check[f"{name} {suffix}"] = {
+                "overall": round(100 * sum(res[name][k]["all"] for k in rows) / len(rows), 1),
+                "dial": round(100 * sum(res[name][k]["all"] for k in dial) / len(dial), 1),
+            }
     ours_real = {r["id"]: r for r in map(json.loads, open(ROOT / args.real / "answers.jsonl"))}
     ours_syn = {r["id"]: r for r in map(json.loads, open(ROOT / args.synth / "answers.jsonl"))}
     dial711 = [k for k in gt if k[0] == "real_world" and gt[k]["design"] == "dial"]
@@ -154,10 +158,13 @@ def main() -> None:
         for name in MODELS:
             row[name] = sum(res[name][k]["value"] for k in keys)
         table[cat] = row
-    table["real 711 dial, value and unit"] = {"questions": len(dial711), "this reader": args.ours_711,
-                                              **{name: sum(res[name][k]["all"] for k in dial711) for name in MODELS}}
+    table["real 711 dial, value and unit"] = {
+        "questions": len(dial711),
+        "this reader": args.ours_711,
+        **{name: sum(res[name][k]["all"] for k in dial711) for name in MODELS},
+    }
     by_kind = defaultdict(lambda: defaultdict(int))
-    for (split, q) in cats["real 546 single-needle, value"]:
+    for split, q in cats["real 546 single-needle, value"]:
         kind = gt[(split, q)]["image_type"]
         by_kind[kind]["n"] += 1
         by_kind[kind]["this reader"] += bool(ours_real[q]["hit_rounded"])
@@ -165,14 +172,27 @@ def main() -> None:
             by_kind[kind][name] += res[name][(split, q)]["value"]
     pair = Counter()
     per_q = []
-    for (split, q) in cats["real 546 single-needle, value"]:
+    for split, q in cats["real 546 single-needle, value"]:
         a, g = bool(ours_real[q]["hit_rounded"]), bool(res["Gemini 2.5 Pro"][(split, q)]["value"])
         pair[("both right" if a and g else "only this reader" if a else "only Gemini 2.5 Pro" if g else "neither")] += 1
         iv = ours_real[q]["intervals"][0]
-        per_q.append({"id": q, "kind": gt[(split, q)]["image_type"], "true": iv, "intervals": ours_real[q]["intervals"], "ours": ours_real[q]["rounded"], "ours_ok": a,
-                      **{name: {"read": res[name][(split, q)]["read"], "ok": bool(res[name][(split, q)]["value"])} for name in MODELS}})
-    summary = {"check_against_paper_table2": check, "categories": table, "by_kind_546_value": {k: dict(v) for k, v in sorted(by_kind.items(), key=lambda x: -x[1]["n"])},
-               "pairs_546_value_vs_gemini": dict(pair)}
+        per_q.append(
+            {
+                "id": q,
+                "kind": gt[(split, q)]["image_type"],
+                "true": iv,
+                "intervals": ours_real[q]["intervals"],
+                "ours": ours_real[q]["rounded"],
+                "ours_ok": a,
+                **{name: {"read": res[name][(split, q)]["read"], "ok": bool(res[name][(split, q)]["value"])} for name in MODELS},
+            }
+        )
+    summary = {
+        "check_against_paper_table2": check,
+        "categories": table,
+        "by_kind_546_value": {k: dict(v) for k, v in sorted(by_kind.items(), key=lambda x: -x[1]["n"])},
+        "pairs_546_value_vs_gemini": dict(pair),
+    }
     (out / "compare.json").write_text(json.dumps(summary, indent=1) + "\n")
     (out / "per_question_546.jsonl").write_text("".join(json.dumps(x) + "\n" for x in per_q))
     print(json.dumps(summary, indent=1))

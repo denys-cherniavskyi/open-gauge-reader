@@ -153,7 +153,9 @@ def main() -> None:
     ap.add_argument("--tip-peak", action="store_true", help="tip from the strongest peak of the points head's map, not its mean")
     ap.add_argument("--tipwin-rounds", type=int, default=1, help="run the tip-window head again on a window re-centred on its answer, up to N rounds")
     ap.add_argument("--points4-tail", help="train_tail.py run: the 4 points from a trained encoder tail")
-    ap.add_argument("--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring")
+    ap.add_argument(
+        "--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring"
+    )
     ap.add_argument("--vote", type=int, default=1, help="read N times with the dial box slightly changed, answer with the median read")
     ap.add_argument("--question-hints", action="store_true", help="use the question text: a tachometer with numbers up to 12 reads x1000")
     ap.add_argument("--letterbox", action="store_true", help="pad the photo to a square before step 0")
@@ -168,15 +170,56 @@ def main() -> None:
         photos = photos[: args.limit]
     out = Path(args.out)
     (out / "overlays").mkdir(parents=True, exist_ok=True)
-    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "router", "numbers", "needle", "router_real", "reader", "reader_mode", "tipwin", "tipwin_rule", "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds", "points4_tail") if getattr(args, k)}
+    chosen = {
+        k: getattr(args, k)
+        for k in (
+            "dial",
+            "points4",
+            "points7",
+            "router",
+            "numbers",
+            "needle",
+            "router_real",
+            "reader",
+            "reader_mode",
+            "tipwin",
+            "tipwin_rule",
+            "scale_filter",
+            "mult_rule",
+            "n2_guard",
+            "points4_extra",
+            "tta",
+            "rim",
+            "tach",
+            "radius_tol",
+            "vote",
+            "tip_peak",
+            "tip_ring",
+            "tipwin_rounds",
+            "points4_tail",
+        )
+        if getattr(args, k)
+    }
     reader = GaugeReader(letterbox=args.letterbox, fallback=not args.no_fallback, scale_rules=args.scale_rules, **chosen)
-    (out / "settings.json").write_text(json.dumps({"letterbox": args.letterbox, "fallback": not args.no_fallback, "scale_rules": args.scale_rules, "question_hints": args.question_hints, **chosen}, indent=2) + "\n")
+    (out / "settings.json").write_text(
+        json.dumps(
+            {"letterbox": args.letterbox, "fallback": not args.no_fallback, "scale_rules": args.scale_rules, "question_hints": args.question_hints, **chosen},
+            indent=2,
+        )
+        + "\n"
+    )
     rows, t0 = [], time.time()
     with (out / "answers.jsonl").open("w") as f:
         for i, p in enumerate(photos, 1):
             r = reader.read(p["path"])
-            if args.question_hints and r["value"] is not None and "tachometer" in p["question"].lower() \
-                    and (r.get("raw") or {}).get("multiplier", 1.0) in (1.0, None) and r["numbers_read"] and max(r["numbers_read"]) <= 12:
+            if (
+                args.question_hints
+                and r["value"] is not None
+                and "tachometer" in p["question"].lower()
+                and (r.get("raw") or {}).get("multiplier", 1.0) in (1.0, None)
+                and r["numbers_read"]
+                and max(r["numbers_read"]) <= 12
+            ):
                 # The question names a tachometer: printed 0-12 means thousands of rpm (on MeasureBench: +13 right, none broken).
                 r["value"] *= 1000
                 r["numbers_read"] = [v * 1000 for v in r["numbers_read"]]
@@ -184,10 +227,17 @@ def main() -> None:
             value = r["value"]
             rounded = None if value is None or not step else round(round(value / (step / 10)) * (step / 10), 6)
             row = {
-                "id": p["id"], "kind": p["kind"], "intervals": p["intervals"],
-                "value": value, "rounded": rounded, "confidence": r["confidence"], "decision": r["decision"],
-                "scale_path": r["scale_path"], "numbers_read": r["numbers_read"],
-                "hit_raw": hit(value, p["intervals"]), "hit_rounded": hit(rounded if rounded is not None else value, p["intervals"]),
+                "id": p["id"],
+                "kind": p["kind"],
+                "intervals": p["intervals"],
+                "value": value,
+                "rounded": rounded,
+                "confidence": r["confidence"],
+                "decision": r["decision"],
+                "scale_path": r["scale_path"],
+                "numbers_read": r["numbers_read"],
+                "hit_raw": hit(value, p["intervals"]),
+                "hit_rounded": hit(rounded if rounded is not None else value, p["intervals"]),
                 "steps": r["steps"],
                 "signals": r["signals"],
                 "raw": r.get("raw"),
@@ -196,7 +246,10 @@ def main() -> None:
             f.write(json.dumps(row) + "\n")
             overlay(p["path"], r, p, out / "overlays" / f"{p['id']}.jpg")
             mark = "+" if row["hit_rounded"] else " "
-            print(f"{i:4d}/{len(photos)} {mark} {p['kind']:<17} {p['id']:<22} read {str(value):>10}  true {p['intervals']}  conf {r['confidence']:.2f}", flush=True)
+            print(
+                f"{i:4d}/{len(photos)} {mark} {p['kind']:<17} {p['id']:<22} read {str(value):>10}  true {p['intervals']}  conf {r['confidence']:.2f}",
+                flush=True,
+            )
 
     by_kind = defaultdict(list)
     for r in rows:
@@ -213,8 +266,10 @@ def main() -> None:
         "right_rounded_when_router_answers": rate(answered, "hit_rounded"),
         "right_rounded_when_router_says_check": rate([r for r in rows if r["decision"] != "answer"], "hit_rounded"),
         "fallback_share": rate([{"a": r["scale_path"].startswith("fallback")} for r in rows], "a"),
-        "by_kind": {k: {"n": len(v), "right_rounded": rate(v, "hit_rounded"), "right_raw": rate(v, "hit_raw")}
-                    for k, v in sorted(by_kind.items(), key=lambda kv: -len(kv[1]))},
+        "by_kind": {
+            k: {"n": len(v), "right_rounded": rate(v, "hit_rounded"), "right_raw": rate(v, "hit_raw")}
+            for k, v in sorted(by_kind.items(), key=lambda kv: -len(kv[1]))
+        },
         "seconds_per_photo": round((time.time() - t0) / max(1, len(rows)), 2),
     }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")

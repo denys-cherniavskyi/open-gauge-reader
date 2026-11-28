@@ -18,7 +18,7 @@ from pathlib import Path
 
 from PIL import Image
 from scale_reader import _NUMBER, numbers_v2, run_ocr
-from heads import peaks
+from head_math import peaks
 
 MULT = re.compile(r"(?:[x×X](10{1,3})(?!\d))|(?:(10{1,3})[x×])")
 NEAR = 24.0  # px of the 512-px cut-out (1.5 grid cells)

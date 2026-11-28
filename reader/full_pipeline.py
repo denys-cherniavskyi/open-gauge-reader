@@ -38,10 +38,10 @@ from mlx_vlm import generate, load
 from mlx_vlm.prompt_utils import apply_chat_template
 from PIL import Image
 from geometry import crop_box
+from head_math import scale_checks, self_checks  # noqa: F401 (moved; kept importable from here)
 from read_scale import BOX, QUESTION, choose_low, first_number
 from find_dial_center import CenterSize, to_corners
-from geometry import angle
-from scale_reader import anchors, numbers_v2, numbers_with_confidence, read_v2, run_ocr
+from scale_reader import numbers_v2, numbers_with_confidence, read_v2, run_ocr
 from scale_reader import read as read_by_numbers
 
 
@@ -49,47 +49,6 @@ def encode(vision, image: Image.Image) -> mx.array:
     x = np.asarray(image.convert("RGB").resize((512, 512)), dtype=np.float32)
     pooled, _, _ = vision(mx.array((x / 255.0 - 0.5) / 0.5)[None].astype(mx.bfloat16))
     return pooled.astype(mx.float16)  # [1, 1024, 768]
-
-
-def self_checks(p4: np.ndarray, p7: np.ndarray, radius: float) -> dict:
-    """Signals that the points are trustworthy, for the router.
-
-    The 4-point and 7-point heads are trained separately but both place the
-    pivot, the needle tip and the low tick end: how far apart they land is a
-    cheap two-model agreement check. The crop is cut around the found dial, so
-    the pivot should sit near the crop's middle and the scale radius should be
-    about a third of the crop.
-    """
-    r = max(radius, 1.0)
-    return {
-        "agree_center": float(np.hypot(*(p4[2] - p7[2])) / r),
-        "agree_tip": float(np.hypot(*(p4[3] - p7[3])) / r),
-        "agree_min_end": float(np.hypot(*(p4[1] - p7[1])) / r),
-        "pivot_off_middle": float(np.hypot(p4[2][0] - 256, p4[2][1] - 256) / r),
-        "radius_share": float(radius / 512),
-    }
-
-
-def scale_checks(found_c, center, tip) -> dict:
-    """Signals that the scale was read well, for the router."""
-    out = {"numbers_found": len(found_c), "numbers_kept": 0, "ocr_confidence": 0.0,
-           "outside_span_deg": 0.0, "spacing_spread": 0.0}
-    if found_c:
-        out["ocr_confidence"] = float(np.mean([c for *_, c in found_c]))
-    result = anchors([(v, x, y) for v, x, y, _ in found_c], center)
-    if not result or len(result[0]) < 2:
-        return out
-    marks, direction, start = result
-    out["numbers_kept"] = len(marks)
-    t = (direction * (angle(tip, center) - start)) % 360
-    last = marks[-1][0]
-    if t > last + (360 - last) / 2:
-        t -= 360
-    out["outside_span_deg"] = float(max(0.0, marks[0][0] - t, t - last))
-    rates = [(p1 - p0) / (v1 - v0) for (p0, v0), (p1, v1) in zip(marks, marks[1:]) if v1 != v0]
-    if len(rates) >= 2:
-        out["spacing_spread"] = float(np.std(rates) / max(abs(np.mean(rates)), 1e-6))
-    return out
 
 
 def main() -> None:

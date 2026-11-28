@@ -46,8 +46,13 @@ def run_ocr(paths: list[Path]) -> dict[str, list[dict]]:
         global _RAPID
         root = Path(__file__).resolve().parent.parent
         if _RAPID is None:
-            _RAPID = subprocess.Popen([os.environ.get("GAUGE_OCR_PYTHON", str(root / ".venv-ocr" / "bin" / "python")), str(OCR_DIR / "ocr_rapid.py"), "--serve"],
-                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+            _RAPID = subprocess.Popen(
+                [os.environ.get("GAUGE_OCR_PYTHON", str(root / ".venv-ocr" / "bin" / "python")), str(OCR_DIR / "ocr_rapid.py"), "--serve"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                text=True,
+                bufsize=1,
+            )
         found = {}
         for p in paths:
             _RAPID.stdin.write(f"{p}\n")
@@ -275,4 +280,3 @@ def scale_row(cands):
             if len(set(vals)) >= 3 and is_round_step(vals) and len(row) > len(best):
                 best = row
     return best
-

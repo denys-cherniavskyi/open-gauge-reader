@@ -1,0 +1,827 @@
+{
+ "real 546 single-needle, value": {
+  "this reader": 246,
+  "this reader share": 0.45054945054945056,
+  "Gemini 2.5 Pro": 193,
+  "Gemini 2.5 Pro share": 0.3534798534798535,
+  "GPT-5": 114,
+  "GPT-5 share": 0.2087912087912088,
+  "questions": 546
+ },
+ "synthetic 330 single-needle, value": {
+  "this reader": 186,
+  "this reader share": 0.5636363636363636,
+  "Gemini 2.5 Pro": 87,
+  "Gemini 2.5 Pro share": 0.2636363636363636,
+  "GPT-5": 56,
+  "GPT-5 share": 0.1696969696969697,
+  "questions": 330
+ },
+ "real 711 dial, value and unit": {
+  "this reader": 232,
+  "this reader share": 0.3263009845288326,
+  "Gemini 2.5 Pro": 224,
+  "Gemini 2.5 Pro share": 0.3150492264416315,
+  "GPT-5": 130,
+  "GPT-5 share": 0.1828410689170183,
+  "questions": 711,
+  "this reader ahead of Gemini 2.5 Pro by": 8
+ },
+ "real 546 vs Gemini 2.5 Pro": {
+  "neither": 212,
+  "only this reader": 141,
+  "only Gemini 2.5 Pro": 88,
+  "both right": 105,
+  "only one right": 229,
+  "at least one right": 334,
+  "at least one right share": 0.6117216117216118
+ },
+ "real 546 by kind, value": {
+  "pressure_gauge": {
+   "this reader": 51,
+   "this reader share": 0.4322033898305085,
+   "Gemini 2.5 Pro": 26,
+   "Gemini 2.5 Pro share": 0.22033898305084745,
+   "GPT-5": 16,
+   "GPT-5 share": 0.13559322033898305,
+   "n": 118
+  },
+  "voltmeter": {
+   "this reader": 58,
+   "this reader share": 0.5420560747663551,
+   "Gemini 2.5 Pro": 50,
+   "Gemini 2.5 Pro share": 0.4672897196261682,
+   "GPT-5": 26,
+   "GPT-5 share": 0.24299065420560748,
+   "n": 107
+  },
+  "ammeter": {
+   "this reader": 35,
+   "this reader share": 0.3684210526315789,
+   "Gemini 2.5 Pro": 19,
+   "Gemini 2.5 Pro share": 0.2,
+   "GPT-5": 16,
+   "GPT-5 share": 0.16842105263157894,
+   "n": 95
+  },
+  "tachometer": {
+   "this reader": 46,
+   "this reader share": 0.647887323943662,
+   "Gemini 2.5 Pro": 40,
+   "Gemini 2.5 Pro share": 0.5633802816901409,
+   "GPT-5": 17,
+   "GPT-5 share": 0.23943661971830985,
+   "n": 71
+  },
+  "speedometer": {
+   "this reader": 22,
+   "this reader share": 0.5238095238095238,
+   "Gemini 2.5 Pro": 21,
+   "Gemini 2.5 Pro share": 0.5,
+   "GPT-5": 13,
+   "GPT-5 share": 0.30952380952380953,
+   "n": 42
+  },
+  "thermometer": {
+   "this reader": 12,
+   "this reader share": 0.3870967741935484,
+   "Gemini 2.5 Pro": 12,
+   "Gemini 2.5 Pro share": 0.3870967741935484,
+   "GPT-5": 10,
+   "GPT-5 share": 0.3225806451612903,
+   "n": 31
+  },
+  "weighing_scale": {
+   "this reader": 9,
+   "this reader share": 0.34615384615384615,
+   "Gemini 2.5 Pro": 5,
+   "Gemini 2.5 Pro share": 0.19230769230769232,
+   "GPT-5": 2,
+   "GPT-5 share": 0.07692307692307693,
+   "n": 26
+  },
+  "hygrometer": {
+   "this reader": 6,
+   "this reader share": 0.2857142857142857,
+   "Gemini 2.5 Pro": 7,
+   "Gemini 2.5 Pro share": 0.3333333333333333,
+   "GPT-5": 4,
+   "GPT-5 share": 0.19047619047619047,
+   "n": 21
+  },
+  "sphygmomanometer": {
+   "this reader": 7,
+   "this reader share": 0.3333333333333333,
+   "Gemini 2.5 Pro": 2,
+   "Gemini 2.5 Pro share": 0.09523809523809523,
+   "GPT-5": 2,
+   "GPT-5 share": 0.09523809523809523,
+   "n": 21
+  },
+  "fuel_gauge": {
+   "this reader": 0,
+   "this reader share": 0.0,
+   "Gemini 2.5 Pro": 11,
+   "Gemini 2.5 Pro share": 0.7857142857142857,
+   "GPT-5": 8,
+   "GPT-5 share": 0.5714285714285714,
+   "n": 14
+  }
+ },
+ "MeasureBench Table 2, rescored": {
+  "Gemini 2.5 Pro real": {
+   "overall": 30.2,
+   "dial": 31.5
+  },
+  "Gemini 2.5 Pro syth": {
+   "overall": 26.3,
+   "dial": 18.3
+  },
+  "GPT-5 real": {
+   "overall": 19.8,
+   "dial": 18.3
+  },
+  "GPT-5 syth": {
+   "overall": 16.9,
+   "dial": 9.7
+  }
+ },
+ "synthetic 330 vs Gemini 2.5 Pro": {
+  "only this reader": 121,
+  "only Gemini 2.5 Pro": 22
+ },
+ "synthetic 330 by kind": {
+  "pressure_gauge": {
+   "n": 120,
+   "this reader": 71
+  },
+  "ammeter": {
+   "n": 60,
+   "this reader": 41
+  },
+  "weighing_scale": {
+   "n": 60,
+   "this reader": 34
+  },
+  "hygrometer": {
+   "n": 30,
+   "this reader": 0
+  },
+  "voltmeter": {
+   "n": 30,
+   "this reader": 11
+  },
+  "wind_gauge": {
+   "n": 30,
+   "this reader": 29
+  }
+ },
+ "real 546 speed": {
+  "seconds per photo, five reads": 9.63,
+  "seconds per photo, one read": 1.99
+ },
+ "real 546 reads": {
+  "one read": 221,
+  "five reads": 246,
+  "five reads add": 25
+ },
+ "router on real 546": {
+  "answers share": 0.537,
+  "right when it answers": 0.57,
+  "right when it says check": 0.312
+ },
+ "macOS Vision instead of RapidOCR": {
+  "real 546 right": 247,
+  "synthetic 330 right": 178,
+  "real 546, more than RapidOCR": 1,
+  "synthetic 330, fewer than RapidOCR": 8
+ },
+ "RPM-10K first 600": {
+  "within_1pct": 0.162,
+  "within_2pct": 0.27,
+  "within_5pct": 0.417,
+  "within_10pct": 0.5
+ },
+ "Meter_Reading test 302": {
+  "within_2pct": 0.907,
+  "within_5pct": 0.967
+ },
+ "both rules on both sets": {
+  "546 single-needle, value": {
+   "this reader": 254,
+   "this reader share": 0.4652014652014652,
+   "Gemini 2.5 Pro": 193,
+   "Gemini 2.5 Pro share": 0.3534798534798535,
+   "GPT-5": 114,
+   "GPT-5 share": 0.2087912087912088,
+   "paired vs Gemini 2.5 Pro": {
+    "only_this_reader": 142,
+    "only_other": 81,
+    "p_two_sided": 5.32e-05
+   }
+  },
+  "546 single-needle, value and unit": {
+   "this reader": 230,
+   "this reader share": 0.42124542124542125,
+   "Gemini 2.5 Pro": 192,
+   "Gemini 2.5 Pro share": 0.3516483516483517,
+   "GPT-5": 114,
+   "GPT-5 share": 0.2087912087912088,
+   "paired vs Gemini 2.5 Pro": {
+    "only_this_reader": 123,
+    "only_other": 85,
+    "p_two_sided": 0.0101
+   }
+  },
+  "711 dial, value": {
+   "this reader": 257,
+   "this reader share": 0.36146272855133615,
+   "Gemini 2.5 Pro": 225,
+   "Gemini 2.5 Pro share": 0.31645569620253167,
+   "GPT-5": 130,
+   "GPT-5 share": 0.1828410689170183,
+   "paired vs Gemini 2.5 Pro": {
+    "only_this_reader": 144,
+    "only_other": 112,
+    "p_two_sided": 0.0525
+   }
+  },
+  "711 dial, value and unit": {
+   "this reader": 232,
+   "this reader share": 0.3263009845288326,
+   "Gemini 2.5 Pro": 224,
+   "Gemini 2.5 Pro share": 0.3150492264416315,
+   "GPT-5": 130,
+   "GPT-5 share": 0.1828410689170183,
+   "paired vs Gemini 2.5 Pro": {
+    "every possible choice": [
+     {
+      "only_this_reader": 125,
+      "only_other": 117,
+      "p_two_sided": 0.653
+     },
+     {
+      "only_this_reader": 124,
+      "only_other": 116,
+      "p_two_sided": 0.651
+     },
+     {
+      "only_this_reader": 124,
+      "only_other": 116,
+      "p_two_sided": 0.651
+     }
+    ]
+   }
+  },
+  "546 single-needle, value, picture only (README headline)": {
+   "this reader": 246,
+   "this reader share": 0.45054945054945056,
+   "Gemini 2.5 Pro": 193,
+   "Gemini 2.5 Pro share": 0.3534798534798535,
+   "GPT-5": 114,
+   "GPT-5 share": 0.2087912087912088,
+   "paired vs Gemini 2.5 Pro": {
+    "only_this_reader": 141,
+    "only_other": 88,
+    "p_two_sided": 0.000561
+   }
+  },
+  "546 with the question adds": 8
+ },
+ "confidence": {
+  "MeasureBench real (546)": {
+   "run": "runs/2026-11-26_V5RO-measurebench",
+   "photos": 546,
+   "right_all": 0.451,
+   "agreement": {
+    "auc": 0.751,
+    "right_among_most_sure": {
+     "10%": 0.745,
+     "20%": 0.743,
+     "30%": 0.72,
+     "40%": 0.693,
+     "50%": 0.641,
+     "60%": 0.607,
+     "70%": 0.558,
+     "80%": 0.517,
+     "90%": 0.489,
+     "100%": 0.451
+    }
+   },
+   "confidence": {
+    "auc": 0.665,
+    "right_among_most_sure": {
+     "10%": 0.6,
+     "20%": 0.651,
+     "30%": 0.61,
+     "40%": 0.601,
+     "50%": 0.571,
+     "60%": 0.552,
+     "70%": 0.537,
+     "80%": 0.499,
+     "90%": 0.475,
+     "100%": 0.451
+    }
+   },
+   "rank sum": {
+    "auc": 0.74,
+    "right_among_most_sure": {
+     "10%": 0.8,
+     "20%": 0.734,
+     "30%": 0.695,
+     "40%": 0.665,
+     "50%": 0.637,
+     "60%": 0.595,
+     "70%": 0.555,
+     "80%": 0.519,
+     "90%": 0.483,
+     "100%": 0.451
+    }
+   },
+   "router": {
+    "answers": 0.537,
+    "right_when_answer": 0.57,
+    "right_when_check": 0.312
+   }
+  },
+  "MeasureBench synthetic (330)": {
+   "run": "runs/2026-11-26_V5RO-synthtest",
+   "photos": 330,
+   "right_all": 0.564,
+   "agreement": {
+    "auc": 0.753,
+    "right_among_most_sure": {
+     "10%": 0.879,
+     "20%": 0.803,
+     "30%": 0.798,
+     "40%": 0.742,
+     "50%": 0.745,
+     "60%": 0.753,
+     "70%": 0.71,
+     "80%": 0.652,
+     "90%": 0.593,
+     "100%": 0.564
+    }
+   },
+   "confidence": {
+    "auc": 0.7,
+    "right_among_most_sure": {
+     "10%": 0.697,
+     "20%": 0.742,
+     "30%": 0.727,
+     "40%": 0.75,
+     "50%": 0.727,
+     "60%": 0.682,
+     "70%": 0.667,
+     "80%": 0.633,
+     "90%": 0.613,
+     "100%": 0.564
+    }
+   },
+   "rank sum": {
+    "auc": 0.761,
+    "right_among_most_sure": {
+     "10%": 0.879,
+     "20%": 0.788,
+     "30%": 0.798,
+     "40%": 0.765,
+     "50%": 0.752,
+     "60%": 0.722,
+     "70%": 0.693,
+     "80%": 0.674,
+     "90%": 0.613,
+     "100%": 0.564
+    }
+   },
+   "router": {
+    "answers": 0.594,
+    "right_when_answer": 0.684,
+    "right_when_check": 0.388
+   }
+  },
+  "RPM-10K (600), within 1%": {
+   "run": "runs/2026-11-26_V5RO-rpm600",
+   "photos": 600,
+   "right_all": 0.162,
+   "agreement": {
+    "auc": 0.725,
+    "right_among_most_sure": {
+     "10%": 0.433,
+     "20%": 0.392,
+     "30%": 0.328,
+     "40%": 0.287,
+     "50%": 0.247,
+     "60%": 0.225,
+     "70%": 0.202,
+     "80%": 0.181,
+     "90%": 0.17,
+     "100%": 0.162
+    }
+   },
+   "confidence": {
+    "auc": 0.648,
+    "right_among_most_sure": {
+     "10%": 0.4,
+     "20%": 0.283,
+     "30%": 0.244,
+     "40%": 0.229,
+     "50%": 0.207,
+     "60%": 0.197,
+     "70%": 0.198,
+     "80%": 0.188,
+     "90%": 0.174,
+     "100%": 0.162
+    }
+   },
+   "rank sum": {
+    "auc": 0.718,
+    "right_among_most_sure": {
+     "10%": 0.45,
+     "20%": 0.375,
+     "30%": 0.294,
+     "40%": 0.267,
+     "50%": 0.23,
+     "60%": 0.217,
+     "70%": 0.202,
+     "80%": 0.19,
+     "90%": 0.176,
+     "100%": 0.162
+    }
+   },
+   "router": {
+    "answers": 0.127,
+    "right_when_answer": 0.329,
+    "right_when_check": 0.137
+   }
+  },
+  "Meter_Reading drawn (302), within 2%": {
+   "run": "runs/2026-11-26_V5RO-drawn",
+   "photos": 302,
+   "right_all": 0.907,
+   "agreement": {
+    "auc": 0.804,
+    "right_among_most_sure": {
+     "10%": 0.967,
+     "20%": 0.967,
+     "30%": 0.967,
+     "40%": 0.975,
+     "50%": 0.974,
+     "60%": 0.978,
+     "70%": 0.957,
+     "80%": 0.959,
+     "90%": 0.938,
+     "100%": 0.907
+    }
+   },
+   "confidence": {
+    "auc": 0.722,
+    "right_among_most_sure": {
+     "10%": 0.967,
+     "20%": 0.967,
+     "30%": 0.967,
+     "40%": 0.975,
+     "50%": 0.954,
+     "60%": 0.95,
+     "70%": 0.957,
+     "80%": 0.938,
+     "90%": 0.923,
+     "100%": 0.907
+    }
+   },
+   "rank sum": {
+    "auc": 0.808,
+    "right_among_most_sure": {
+     "10%": 0.967,
+     "20%": 0.983,
+     "30%": 0.978,
+     "40%": 0.983,
+     "50%": 0.967,
+     "60%": 0.972,
+     "70%": 0.976,
+     "80%": 0.95,
+     "90%": 0.941,
+     "100%": 0.907
+    }
+   },
+   "router": {
+    "answers": 0.907,
+    "right_when_answer": 0.923,
+    "right_when_check": 0.75
+   }
+  }
+ },
+ "early answer": {
+  "MeasureBench real (546)": {
+   "run": "runs/2026-11-26_V5RO-measurebench",
+   "photos": 546,
+   "E2 tol 0.005": {
+    "right": 247,
+    "share": 0.4524,
+    "reads_per_photo": 4.3,
+    "seconds_per_photo": 8.33
+   },
+   "E3 tol 0.005": {
+    "right": 240,
+    "share": 0.4396,
+    "reads_per_photo": 3.8,
+    "seconds_per_photo": 7.38
+   },
+   "one": {
+    "right": 221,
+    "share": 0.4048,
+    "reads_per_photo": 1.0,
+    "seconds_per_photo": 1.99
+   },
+   "five": {
+    "right": 246,
+    "share": 0.4505,
+    "reads_per_photo": 5.0,
+    "seconds_per_photo": 9.61
+   },
+   "E2 tol 0.01": {
+    "right": 249,
+    "share": 0.456,
+    "reads_per_photo": 3.9,
+    "seconds_per_photo": 7.6
+   },
+   "E3 tol 0.01": {
+    "right": 245,
+    "share": 0.4487,
+    "reads_per_photo": 3.44,
+    "seconds_per_photo": 6.73
+   },
+   "E2 tol 0.02": {
+    "right": 241,
+    "share": 0.4414,
+    "reads_per_photo": 3.53,
+    "seconds_per_photo": 6.9
+   },
+   "E3 tol 0.02": {
+    "right": 234,
+    "share": 0.4286,
+    "reads_per_photo": 3.09,
+    "seconds_per_photo": 6.04
+   }
+  },
+  "MeasureBench synthetic (330)": {
+   "run": "runs/2026-11-26_V5RO-synthtest",
+   "photos": 330,
+   "E2 tol 0.005": {
+    "right": 185,
+    "share": 0.5606,
+    "reads_per_photo": 3.99,
+    "seconds_per_photo": 7.92
+   },
+   "E3 tol 0.005": {
+    "right": 180,
+    "share": 0.5455,
+    "reads_per_photo": 3.49,
+    "seconds_per_photo": 7.1
+   },
+   "one": {
+    "right": 170,
+    "share": 0.5152,
+    "reads_per_photo": 1.0,
+    "seconds_per_photo": 1.94
+   },
+   "five": {
+    "right": 186,
+    "share": 0.5636,
+    "reads_per_photo": 5.0,
+    "seconds_per_photo": 9.42
+   },
+   "E2 tol 0.01": {
+    "right": 182,
+    "share": 0.5515,
+    "reads_per_photo": 3.51,
+    "seconds_per_photo": 7.15
+   },
+   "E3 tol 0.01": {
+    "right": 176,
+    "share": 0.5333,
+    "reads_per_photo": 3.12,
+    "seconds_per_photo": 6.5
+   },
+   "E2 tol 0.02": {
+    "right": 179,
+    "share": 0.5424,
+    "reads_per_photo": 3.12,
+    "seconds_per_photo": 6.54
+   },
+   "E3 tol 0.02": {
+    "right": 177,
+    "share": 0.5364,
+    "reads_per_photo": 2.86,
+    "seconds_per_photo": 6.04
+   }
+  },
+  "RPM-10K (600), within 1%": {
+   "run": "runs/2026-11-26_V5RO-rpm600",
+   "photos": 600,
+   "E2 tol 0.005": {
+    "right": 95,
+    "share": 0.1583,
+    "reads_per_photo": 4.76,
+    "seconds_per_photo": 8.01
+   },
+   "E3 tol 0.005": {
+    "right": 95,
+    "share": 0.1583,
+    "reads_per_photo": 4.57,
+    "seconds_per_photo": 7.7
+   },
+   "one": {
+    "right": 80,
+    "share": 0.1333,
+    "reads_per_photo": 1.0,
+    "seconds_per_photo": 1.76
+   },
+   "five": {
+    "right": 97,
+    "share": 0.1617,
+    "reads_per_photo": 5.0,
+    "seconds_per_photo": 8.38
+   },
+   "E2 tol 0.01": {
+    "right": 93,
+    "share": 0.155,
+    "reads_per_photo": 4.65,
+    "seconds_per_photo": 7.83
+   },
+   "E3 tol 0.01": {
+    "right": 93,
+    "share": 0.155,
+    "reads_per_photo": 4.38,
+    "seconds_per_photo": 7.39
+   },
+   "E2 tol 0.02": {
+    "right": 95,
+    "share": 0.1583,
+    "reads_per_photo": 4.45,
+    "seconds_per_photo": 7.5
+   },
+   "E3 tol 0.02": {
+    "right": 98,
+    "share": 0.1633,
+    "reads_per_photo": 4.1,
+    "seconds_per_photo": 6.93
+   }
+  },
+  "Meter_Reading drawn (302), within 2%": {
+   "run": "runs/2026-11-26_V5RO-drawn",
+   "photos": 302,
+   "E2 tol 0.005": {
+    "right": 272,
+    "share": 0.9007,
+    "reads_per_photo": 3.15,
+    "seconds_per_photo": 3.57
+   },
+   "E3 tol 0.005": {
+    "right": 269,
+    "share": 0.8907,
+    "reads_per_photo": 2.6,
+    "seconds_per_photo": 3.01
+   },
+   "one": {
+    "right": 263,
+    "share": 0.8709,
+    "reads_per_photo": 1.0,
+    "seconds_per_photo": 1.39
+   },
+   "five": {
+    "right": 274,
+    "share": 0.9073,
+    "reads_per_photo": 5.0,
+    "seconds_per_photo": 5.42
+   },
+   "E2 tol 0.01": {
+    "right": 268,
+    "share": 0.8874,
+    "reads_per_photo": 2.55,
+    "seconds_per_photo": 2.97
+   },
+   "E3 tol 0.01": {
+    "right": 267,
+    "share": 0.8841,
+    "reads_per_photo": 2.27,
+    "seconds_per_photo": 2.69
+   },
+   "E2 tol 0.02": {
+    "right": 265,
+    "share": 0.8775,
+    "reads_per_photo": 2.35,
+    "seconds_per_photo": 2.76
+   },
+   "E3 tol 0.02": {
+    "right": 265,
+    "share": 0.8775,
+    "reads_per_photo": 2.16,
+    "seconds_per_photo": 2.57
+   }
+  }
+ },
+ "units": {
+  "546 single-needle, value and unit": 230,
+  "546 questions": 546,
+  "711 dial, value and unit": 232,
+  "711 questions": 711,
+  "answered of the 711": 592,
+  "unit from": {
+   "head": 179,
+   "head within kind": 3,
+   "head within question kind": 44,
+   "kind": 5,
+   "question kind": 74,
+   "text": 287
+  },
+  "backend": "torch"
+ },
+ "dataset": {
+  "photos": 758,
+  "with_tip": 750,
+  "with_reading": 277,
+  "by_labeler": {
+   "human": 325,
+   "claude": 433
+  },
+  "by_round": {
+   "1": 300,
+   "2": 87,
+   "3": 371
+  }
+ },
+ "release weights MB": 25.386208,
+ "provenance": {
+  "schema": "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/provenance-v1.json",
+  "command": [
+   "python",
+   "scripts/paper_numbers.py"
+  ],
+  "cwd": ".",
+  "inputs": [
+   {
+    "path": "runs/2026-11-26_vlm-compare/compare.json",
+    "sha256": "10d5952b348ad8dfd057f516d76bc8f6533631d8b99b005ca5ad06aaebdcf9eb"
+   },
+   {
+    "path": "runs/2026-11-26_V5RO-measurebench/summary.json",
+    "sha256": "9645600e00c9a5dc6a96f835a1b83f55e682446f8eb9aaae125cd2b1b17050c9"
+   },
+   {
+    "path": "runs/2026-11-26_V5RO-synthtest/summary.json",
+    "sha256": "36a7f83e6d6d44c8fb043f3a1cf05b5594fed574a2771d6af4fb7ae657c75580"
+   },
+   {
+    "path": "runs/2026-11-26_V5RO-synthtest/answers.jsonl",
+    "sha256": "827403b700af0a8acd8a8edd3f8e49468f35aaa5df4127b6c6001b837e2e45a1"
+   },
+   {
+    "path": "runs/2026-11-26_V5RO-rpm600/summary.json",
+    "sha256": "46f55a2081c07037a1f09278096ad6d012c11f0957743c715fd2917fd63e8451"
+   },
+   {
+    "path": "runs/2026-11-26_V5RO-drawn/summary.json",
+    "sha256": "d204db97a2ebc2d01c734bebddc5a53428c053ce8b1400781248d8c49e45c217"
+   },
+   {
+    "path": "runs/2026-11-25_V5R-measurebench/summary.json",
+    "sha256": "d5b5023cd5830ef6f8e937e7057342b8a11ddc86d69cf3f5fc99706331802ebe"
+   },
+   {
+    "path": "runs/2026-11-26_V5R-synthtest/summary.json",
+    "sha256": "df190341e8a6eb5a304b9092bc7439d1306c7563f7d09ddc293c72343596d3b5"
+   },
+   {
+    "path": "runs/2026-11-28_table-2x2/table.json",
+    "sha256": "d375a77790ba15e0d7aee5582d3a597a060ec00fe1fa03eda4c41db6e172f063"
+   },
+   {
+    "path": "runs/2026-11-28_confidence-curve/confidence_curve.json",
+    "sha256": "e822ab40e214685e52272188d169cad2b5e620443febed0f4de6af7bdf0ebbf4"
+   },
+   {
+    "path": "runs/2026-11-28_early-answer/early_answer.json",
+    "sha256": "fd1c0f00938cff5a66ecc81b08388f31a10b8b2cfe91721bab4ffa8e148d091a"
+   },
+   {
+    "path": "runs/2026-11-28_units-torch/summary.json",
+    "sha256": "be39f1ae782496846e00fd62121815ab68a4141725965557c340f9794e608465"
+   },
+   {
+    "path": "data/release/build/open-gauge-keypoints/stats.json",
+    "sha256": "d13fa8c740427dc1591a7bc6a248b523de7efa445cbedee39e975425077a44cb"
+   },
+   {
+    "path": "data/MeasureBench/synthetic_test.parquet",
+    "sha256": "ec292129765d4abbea07f7b8866cc5eee183b409f5334e9ef2f6ce25e4601750"
+   },
+   {
+    "path": "data/MeasureBench/results/gemini-2.5-pro_syth.json",
+    "sha256": "540a1e3a99dd7702fcdd2dd9dcd062cf01dd85f880e8efd3fd88b0691748e435"
+   }
+  ],
+  "commit": "6dfb3df68cfb6fa31f3bd021bc688f9479a7e743",
+  "now": "2026-11-28T10:41:00+00:00",
+  "osaudit": "0.7.0"
+ }
+}

@@ -43,7 +43,9 @@ def main() -> None:
     ap.add_argument("--tip-peak", action="store_true", help="tip from the strongest peak of the points head's map, not its mean")
     ap.add_argument("--tipwin-rounds", type=int, default=1, help="run the tip-window head again on a window re-centred on its answer, up to N rounds")
     ap.add_argument("--points4-tail", help="train_tail.py run: the 4 points from a trained encoder tail")
-    ap.add_argument("--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring")
+    ap.add_argument(
+        "--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring"
+    )
     ap.add_argument("--vote", type=int, default=1, help="read N times with the dial box slightly changed, answer with the median read")
     args = ap.parse_args()
     chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router", "router_real", "tipwin") if getattr(args, k)}
@@ -80,12 +82,30 @@ def main() -> None:
             r = reader.read(ROOT / "data" / "Meter_Reading" / "data" / f"{d['id']}.png")
             e = None if r["value"] is None else abs(r["value"] - d["value"]) / (d["high"] - d["low"])
             errs.append(e)
-            f.write(json.dumps({"id": d["id"], "truth": d["value"], "low": d["low"], "high": d["high"], "value": r["value"], "error": e,
-                                "decision": r["decision"], "signals": r.get("signals"), "steps": r["steps"], "raw": r.get("raw")}) + "\n")
+            f.write(
+                json.dumps(
+                    {
+                        "id": d["id"],
+                        "truth": d["value"],
+                        "low": d["low"],
+                        "high": d["high"],
+                        "value": r["value"],
+                        "error": e,
+                        "decision": r["decision"],
+                        "signals": r.get("signals"),
+                        "steps": r["steps"],
+                        "raw": r.get("raw"),
+                    }
+                )
+                + "\n"
+            )
             if i % 50 == 0 or i == len(rows):
-                print(f"{i}/{len(rows)}  within 2%: {np.mean([x is not None and x <= .02 for x in errs]):.1%}", flush=True)
-    summary = {"frames": len(errs), "answered": round(float(np.mean([e is not None for e in errs])), 3),
-               **{f"within_{t}pct": round(float(np.mean([e is not None and e <= t / 100 for e in errs])), 3) for t in (2, 5)}}
+                print(f"{i}/{len(rows)}  within 2%: {np.mean([x is not None and x <= 0.02 for x in errs]):.1%}", flush=True)
+    summary = {
+        "frames": len(errs),
+        "answered": round(float(np.mean([e is not None for e in errs])), 3),
+        **{f"within_{t}pct": round(float(np.mean([e is not None and e <= t / 100 for e in errs])), 3) for t in (2, 5)},
+    }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

@@ -1,0 +1,19 @@
+# Settings for the checks only: the reader is run from its folders (read.py), not installed as a package.
+
+[tool.ruff]
+line-length = 160
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
+ignore = [
+    "E741",  # `l` for a line of a file
+    "E731",  # small lambdas next to their use
+    "B905",  # zip() without strict: some pairs are of unequal length on purpose
+    "B023",  # lambdas over loop variables: each is called within its own iteration (checked 28.11.2026)
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not slow'"
+markers = ["slow: loads the base model (about 0.5 GB on first use) and reads photos on the CPU; run with -m slow"]

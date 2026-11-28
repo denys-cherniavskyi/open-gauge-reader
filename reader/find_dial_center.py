@@ -26,6 +26,7 @@ import mlx.nn as nn
 import mlx.optimizers as optim
 import numpy as np
 from find_dial import face_box, iou
+from head_math import to_corners  # noqa: F401 (moved; kept importable from here)
 from keypoints import GRID, features
 from mlx_vlm import load
 
@@ -57,11 +58,6 @@ def target(box: list[float], size: tuple[int, int]) -> np.ndarray:
     x, y, w, h = box
     side = max(w / size[0], h / size[1])
     return np.array([(x + w / 2) / size[0], (y + h / 2) / size[1], np.log(side)], dtype=np.float32)
-
-
-def to_corners(p: np.ndarray) -> np.ndarray:
-    x, y, side = p[0], p[1], float(np.exp(p[2]))
-    return np.array([[x - side / 2, y - side / 2], [x + side / 2, y + side / 2]], dtype=np.float32)
 
 
 def main() -> None:

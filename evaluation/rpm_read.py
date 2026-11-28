@@ -82,7 +82,9 @@ def main() -> None:
     ap.add_argument("--tip-peak", action="store_true", help="tip from the strongest peak of the points head's map, not its mean")
     ap.add_argument("--tipwin-rounds", type=int, default=1, help="run the tip-window head again on a window re-centred on its answer, up to N rounds")
     ap.add_argument("--points4-tail", help="train_tail.py run: the 4 points from a trained encoder tail")
-    ap.add_argument("--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring")
+    ap.add_argument(
+        "--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring"
+    )
     ap.add_argument("--vote", type=int, default=1, help="read N times with the dial box slightly changed, answer with the median read")
     args = ap.parse_args()
     labels = json.loads((RPM / "labels" / f"{args.split}.json").read_text())
@@ -94,7 +96,35 @@ def main() -> None:
         labels = labels[: args.limit]
     if not labels:
         raise SystemExit("no photos to read: check the labels and the images folder")
-    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "router", "reader_mode", "tipwin", "tipwin_rule", "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds", "points4_tail") if getattr(args, k)}
+    chosen = {
+        k: getattr(args, k)
+        for k in (
+            "dial",
+            "points4",
+            "points7",
+            "numbers",
+            "needle",
+            "reader",
+            "router",
+            "reader_mode",
+            "tipwin",
+            "tipwin_rule",
+            "scale_filter",
+            "mult_rule",
+            "n2_guard",
+            "points4_extra",
+            "tta",
+            "rim",
+            "tach",
+            "radius_tol",
+            "vote",
+            "tip_peak",
+            "tip_ring",
+            "tipwin_rounds",
+            "points4_tail",
+        )
+        if getattr(args, k)
+    }
     # No fallback (0 right answers on real photos), no rotation check (speed).
     reader = GaugeReader(letterbox=True, fallback=False, rotations=(), **chosen)
     out = Path(args.out)
@@ -106,17 +136,30 @@ def main() -> None:
             r = reader.read(RPM / "images" / d["image"])
             truth, span = number(d["reading"]), span_of(d["range"])
             err = None if r["value"] is None else abs(r["value"] - truth) / span
-            row = {"id": d["image"], "reading": truth, "range": span, "value": r["value"], "error": err,
-                   "meter_type": d.get("meter_type"), "conditions": d.get("environment_conditions"),
-                   "numbers_read": r["numbers_read"], "confidence": r["confidence"], "signals": r["signals"],
-                   "steps": r["steps"], "raw": r["raw"]}
+            row = {
+                "id": d["image"],
+                "reading": truth,
+                "range": span,
+                "value": r["value"],
+                "error": err,
+                "meter_type": d.get("meter_type"),
+                "conditions": d.get("environment_conditions"),
+                "numbers_read": r["numbers_read"],
+                "confidence": r["confidence"],
+                "signals": r["signals"],
+                "steps": r["steps"],
+                "raw": r["raw"],
+            }
             rows.append(row)
             f.write(json.dumps(row) + "\n")
             if i % 50 == 0 or i == len(labels):
                 errs = [x["error"] for x in rows]
                 share = lambda t: np.mean([e is not None and e <= t for e in errs])  # noqa: E731
-                print(f"{i}/{len(labels)}  within 1%: {share(.01):.1%}  2%: {share(.02):.1%}  5%: {share(.05):.1%}  "
-                      f"answered {np.mean([e is not None for e in errs]):.0%}  {(time.time() - t0) / i:.2f} s/photo", flush=True)
+                print(
+                    f"{i}/{len(labels)}  within 1%: {share(0.01):.1%}  2%: {share(0.02):.1%}  5%: {share(0.05):.1%}  "
+                    f"answered {np.mean([e is not None for e in errs]):.0%}  {(time.time() - t0) / i:.2f} s/photo",
+                    flush=True,
+                )
     errs = [x["error"] for x in rows]
     summary = {"split": args.split, "photos": len(rows), "answered": round(float(np.mean([e is not None for e in errs])), 3)}
     for t in (0.01, 0.02, 0.05, 0.10):

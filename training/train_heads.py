@@ -195,10 +195,20 @@ def rpmtip_rows(split: str) -> list[dict]:
     return rows
 
 
-SOURCES = {"meter": meter_rows, "synth": synth_rows, "synth2": synth2_rows,
-           # realistic set-point and drag pointers (synth_dials.py --real-markers), the main needle labelled
-           "synth3": lambda split: synth2_rows(split, "synth3"), "synth4": lambda split: synth2_rows(split, "synth4"),
-           "synth5": lambda split: synth2_rows(split, "synth5"), "synth6": lambda split: synth2_rows(split, "synth6"), "rpm": rpm_rows, "hand": hand_rows, "hand2": hand2_rows, "rpmtip": rpmtip_rows}
+SOURCES = {
+    "meter": meter_rows,
+    "synth": synth_rows,
+    "synth2": synth2_rows,
+    # realistic set-point and drag pointers (synth_dials.py --real-markers), the main needle labelled
+    "synth3": lambda split: synth2_rows(split, "synth3"),
+    "synth4": lambda split: synth2_rows(split, "synth4"),
+    "synth5": lambda split: synth2_rows(split, "synth5"),
+    "synth6": lambda split: synth2_rows(split, "synth6"),
+    "rpm": rpm_rows,
+    "hand": hand_rows,
+    "hand2": hand2_rows,
+    "rpmtip": rpmtip_rows,
+}
 
 
 def jittered(box, rng: random.Random):
@@ -303,11 +313,13 @@ def main() -> None:
         k = 4 if name == "points4" else 7
         optimizer = optim.AdamW(learning_rate=args.lr, weight_decay=1e-4)
         if args.what == "points":
+
             def loss_fn(h, f, t, k=k):  # noqa: E731
                 tt = t[:, :k]
                 valid = ~mx.isnan(tt)
                 err = mx.where(valid, mx.abs(h(f) - mx.where(valid, tt, 0.0)), 0.0)
                 return err.sum() / mx.maximum(valid.sum(), 1)
+
         step = nn.value_and_grad(head, loss_fn)
         n = train_f.shape[0]
         for epoch in range(1, args.epochs + 1):
@@ -337,13 +349,20 @@ def score(head, f, t, extra, what: str, k: int, full: bool = False):
         ious = np.array([iou(to_corners(p), b) for p, b in zip(pred, extra)])
         if not full:
             return f"IoU median {np.median(ious):.3f}, >= 0.75: {np.mean(ious >= 0.75):.0%}"
-        return {"n": len(ious), "iou_median": round(float(np.median(ious)), 3),
-                "iou_share_ge_0.75": round(float(np.mean(ious >= 0.75)), 3), "iou_share_lt_0.3": round(float(np.mean(ious < 0.3)), 3)}
+        return {
+            "n": len(ious),
+            "iou_median": round(float(np.median(ious)), 3),
+            "iou_share_ge_0.75": round(float(np.mean(ious >= 0.75)), 3),
+            "iou_share_lt_0.3": round(float(np.mean(ious < 0.3)), 3),
+        }
     err = np.sqrt(((pred - np.array(t)[:, :k]) ** 2).sum(-1)) * 512  # [N, k] pixels
     if not full:
         return "px median " + " ".join(f"{NAMES[i]} {np.median(err[:, i]):.1f}" for i in range(k))
-    return {"n": int(err.shape[0]), "median_px": {NAMES[i]: round(float(np.median(err[:, i])), 1) for i in range(k)},
-            "share_within_10px": {NAMES[i]: round(float(np.mean(err[:, i] <= 10)), 3) for i in range(k)}}
+    return {
+        "n": int(err.shape[0]),
+        "median_px": {NAMES[i]: round(float(np.median(err[:, i])), 1) for i in range(k)},
+        "share_within_10px": {NAMES[i]: round(float(np.mean(err[:, i] <= 10)), 3) for i in range(k)},
+    }
 
 
 if __name__ == "__main__":

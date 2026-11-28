@@ -29,25 +29,20 @@ import tempfile
 import time
 from pathlib import Path
 
-import mlx.core as mx
+import backend
 import numpy as np
-from find_dial_center import CenterSize, to_corners
-from full_pipeline import encode, scale_checks, self_checks
+from backend import CenterSize, Head, NumberMap, NumberReader, encode, pooled
 from geometry import read_value
-from keypoints import Head, mirror
-from mlx_vlm import generate, load
-from mlx_vlm.prompt_utils import apply_chat_template
+from head_math import decode, mirror, needle_angle, peaks, scale_checks, self_checks, tip_window, to_corners, window
 from number_marks import multiplier, scale_numbers
 from PIL import Image
 from geometry import crop_box
-from read_scale import BOX, QUESTION, choose_low, first_number
 from router import FEATURES
 from scale_reader import numbers_v2, numbers_with_confidence, read_v2, run_ocr
 from scale_reader import read as read_by_numbers
 from scale_reader import scale_row
 from geometry import angle
 from geometry_from_numbers import believable, circle
-from heads import NumberMap, NumberReader, decode, needle_angle, peaks, pooled, tip_window, window
 
 DAY = "2026-11-23"
 
@@ -63,7 +58,7 @@ RUNS = Path(__file__).resolve().parent.parent / "runs"
 class GaugeReader:
     def __init__(
         self,
-        model: str = "mlx-community/SmolVLM-256M-Instruct-bf16",
+        model: str | None = None,  # the encoder's model; None: the backend's (backend.MODEL)
         dial: Path = RUNS / f"{DAY}_find-dial-center",
         points4: Path = RUNS / f"{DAY}_keypoints-siglip-head",
         points7: Path = RUNS / f"{DAY}_keypoints7-siglip-head",
@@ -96,8 +91,7 @@ class GaugeReader:
         radius_tol: float = 0.0,
         vote: int = 1,
     ):
-        self.model, self.processor = load(model)
-        self.vision = self.model.vision_model
+        self.model, self.processor, self.vision = backend.load_model(model or backend.MODEL)
         self.dial, self.head4, self.head7 = CenterSize(), Head(points=4), Head(points=7)
         # A head is given as its file, or as a run folder holding head.safetensors.
         for head, where in ((self.dial, dial), (self.head4, points4), (self.head7, points7)):
@@ -176,7 +170,9 @@ class GaugeReader:
         # through the shared first layers once, then through both tails.
         self.tail, self._prefix = None, None
         if points4_tail is not None:
+            assert backend.NAME == "mlx", "points4_tail (an experiment) runs on MLX only"
             import json as _json
+            import mlx.core as mx
             from keypoints import Head as _Head
             from heads import Tail
             where = Path(points4_tail)
@@ -249,7 +245,12 @@ class GaugeReader:
         if router_real is not None:
             self.router_real = json.loads((Path(router_real) / "router_real.json").read_text())
             self.threshold = self.router_real["thresholds"][str(share_alone_real)]
-        self.prompt = apply_chat_template(self.processor, self.model.config, QUESTION, num_images=1)
+        self.prompt = None
+        if fallback:  # only the fallback asks SmolVLM itself
+            assert backend.NAME == "mlx", "the fallback (SmolVLM reads three numbers) runs on MLX only: pass fallback=False"
+            from mlx_vlm.prompt_utils import apply_chat_template
+            from read_scale import QUESTION
+            self.prompt = apply_chat_template(self.processor, self.model.config, QUESTION, num_images=1)
         self.tmp = Path(tempfile.mkdtemp())
 
     def _to_frame(self, p, box):
@@ -273,8 +274,7 @@ class GaugeReader:
         self._H = self._Hi = None
         if self.rim is None:
             return crop
-        rp = np.array(self.rim(encode(self.vision, crop)))[0] * 512  # up, right, down, left
-        c = rp.mean(axis=0)
+        rp = backend.numpy(self.rim(encode(self.vision, crop)))[0] * 512  # up, right, down, left
         v1, v2 = rp[2] - rp[0], rp[1] - rp[3]  # vertical and horizontal diameters
         l1, l2 = np.linalg.norm(v1), np.linalg.norm(v2)
         if min(l1, l2) < 80:
@@ -296,8 +296,8 @@ class GaugeReader:
         """Scale numbers after the reader head (see __init__); found as
         (value, x, y, confidence) on the cut-out."""
         face_w = face_share * w
-        wins = mx.stack([pooled(self.vision, window(frame, *self._to_frame((a, b), box), face_w)) for a, b, _ in marks])
-        reads = [as_number(decode(q)) for q in np.array(mx.argmax(self.reader_head(wins), axis=-1))]
+        wins = backend.stack([pooled(self.vision, window(frame, *self._to_frame((a, b), box), face_w)) for a, b, _ in marks])
+        reads = [as_number(decode(q)) for q in backend.numpy(backend.argmax(self.reader_head(wins), axis=-1))]
         info = {"reads": reads, "mode": self.reader_mode, "changed": 0}
         near = lambda a, b, x, y: math.dist((a, b), (x, y)) <= 24.0  # noqa: E731
         if self.reader_mode == "only":
@@ -354,6 +354,8 @@ class GaugeReader:
         return float(1 / (1 + np.exp(-(z @ np.array(self.router["weights"]) + self.router["bias"]))))
 
     def _read_number(self, crop: Image.Image, xy) -> float | None:
+        from mlx_vlm import generate
+        from read_scale import BOX, first_number
         x, y = xy
         path = self.tmp / "label.png"
         crop.crop((int(x - BOX / 2), int(y - BOX / 2), int(x + BOX / 2), int(y + BOX / 2))).resize((256, 256), Image.LANCZOS).save(path)
@@ -366,7 +368,7 @@ class GaugeReader:
         cut-out's coordinates."""
         mean = tuple(int(v) for v in np.asarray(crop).reshape(-1, 3).mean(0))
         turned = crop.rotate(angle, resample=Image.BICUBIC, fillcolor=mean)
-        q = np.array(self.head4(encode(self.vision, turned)))[0] * 512
+        q = backend.numpy(self.head4(encode(self.vision, turned)))[0] * 512
         a, c = math.radians(angle), 256.0
         dx, dy = q[:, 0] - c, q[:, 1] - c
         return np.stack([c + dx * math.cos(a) - dy * math.sin(a), c + dx * math.sin(a) + dy * math.cos(a)], -1)
@@ -375,8 +377,8 @@ class GaugeReader:
         """Spread of the value over the upright and turned reads, as a share of
         the scale span, and how far the tip and pivot move (share of radius)."""
         values, tips, centers = [value], [], []
-        for angle in self.rotations:
-            q = self._turned_points(crop, angle)
+        for turn in self.rotations:
+            q = self._turned_points(crop, turn)
             c_r, t_r, m_r = tuple(q[2]), tuple(q[3]), tuple(q[1])
             tips.append(math.dist(t_r, tip) / max(radius, 1.0))
             centers.append(math.dist(c_r, center) / max(radius, 1.0))
@@ -388,6 +390,7 @@ class GaugeReader:
         """Frozen features as encode(); with a trained tail the shared prefix is kept for _points4."""
         if self.tail is None:
             return encode(self.vision, image)
+        import mlx.core as mx
         from heads import prefix
         h = prefix(self.vision, image, self._tail_k)[None]
         self._prefix = h
@@ -398,13 +401,14 @@ class GaugeReader:
 
     def _points4(self, feats):
         if self.tail is not None and self._prefix is not None:
+            import mlx.core as mx
             p = np.array(self.tail(self._prefix.astype(mx.float32)))[0] * 512
             if self.head4b is not None:
-                p = (p + np.array(self.head4b(feats))[0] * 512) / 2
+                p = (p + backend.numpy(self.head4b(feats))[0] * 512) / 2
             return p
-        p = np.array(self.head4.peak(feats) if self.tip_peak else self.head4(feats))[0] * 512
+        p = backend.numpy(self.head4.peak(feats) if self.tip_peak else self.head4(feats))[0] * 512
         if self.head4b is not None:
-            p = (p + np.array(self.head4b(feats))[0] * 512) / 2
+            p = (p + backend.numpy(self.head4b(feats))[0] * 512) / 2
         return p
 
     # box scale, shift right, shift down (shares of the box side). The first five are V5;
@@ -451,7 +455,7 @@ class GaugeReader:
         if self._dial_cache is not None and self._dial_cache[0] == str(frame_path):
             (x0, y0), (x1, y1) = self._dial_cache[1]
         else:
-            (x0, y0), (x1, y1) = to_corners(np.array(self.dial(encode(self.vision, frame)))[0])
+            (x0, y0), (x1, y1) = to_corners(backend.numpy(self.dial(encode(self.vision, frame)))[0])
             self._dial_cache = (str(frame_path), ((x0, y0), (x1, y1)))
         s, dx, dy = self._variant
         if (s, dx, dy) != (1.0, 0.0, 0.0):
@@ -476,21 +480,21 @@ class GaugeReader:
                 fy = b2[1] + q[:, 1] * s2 / 512
                 acc.append(np.stack([(fx - box[0]) * 512 / side, (fy - box[1]) * 512 / side], axis=1))
             p4 = np.mean(acc, axis=0)
-        p7 = np.array(self.head7(feats))[0] * 512
+        p7 = backend.numpy(self.head7(feats))[0] * 512
         center, tip, min_end = tuple(p4[2]), tuple(p4[3]), tuple(p4[1])
         radius = float(np.hypot(min_end[0] - center[0], min_end[1] - center[1]))
         signals = self_checks(p4, p7, radius)
         # How smeared each point's heatmap is (share of the cut-out side): a
         # free sign of doubt for the router , stored for now.
-        spread4 = np.array(self.head4.spread(feats))[0]
-        spread7 = np.array(self.head7.spread(feats))[0]
+        spread4 = backend.numpy(self.head4.spread(feats))[0]
+        spread7 = backend.numpy(self.head7.spread(feats))[0]
 
         crop_path = self.tmp / "crop.jpg"
         crop.save(crop_path, quality=92)
         texts = run_ocr([crop_path])[str(crop_path)]
         marks, windows, mult, reader_info = None, 0, 1.0, None
         if self.scale_rules == "v2" and self.numbers is not None:
-            prob = np.array(mx.sigmoid(self.numbers(feats)))[0]
+            prob = backend.numpy(backend.sigmoid(self.numbers(feats)))[0]
             found, marks, windows = scale_numbers(crop, texts, center, radius, prob, self.tmp)
             mult = multiplier(texts)
             if self.reader_head is not None and marks:
@@ -516,9 +520,8 @@ class GaugeReader:
             tach_like = (len(vals) >= 3 and all(abs(v - round(v)) < 1e-6 for v in vals) and min(steps_) >= 1
                          and 5 <= vals[-1] <= 12 and sorted(steps_)[len(steps_) // 2] == 1)
             if self.tach is not None and mult == 1.0 and tach_like:
-                f32 = feats[0].astype(mx.float32)
-                x = np.concatenate([np.array(f32.mean(0)), np.array(f32.max(0))])
-                z = (x - np.array(self.tach["mu"])) / np.array(self.tach["sd"])
+                x = backend.mean_max(feats)
+                z =(x - np.array(self.tach["mu"])) / np.array(self.tach["sd"])
                 if 1 / (1 + math.exp(-(float(z @ np.array(self.tach["w"])) + self.tach["b"]))) >= self.tach["threshold"]:
                     mult = 1000.0
             read_numbers = lambda c, t, pairs: (lambda v: None if v is None else v * mult)(read_v2(c, t, pairs))  # noqa: E731
@@ -531,7 +534,7 @@ class GaugeReader:
         if self.tip_ring and len(found) >= 3:
             ring = float(np.median([math.dist((x, y), center) for _, x, y, _ in found]))
             if math.dist(tip, center) < self.tip_ring * ring:
-                w4 = np.array(self.head4.cell_probs(feats))[0, :, 3].reshape(32, 32)
+                w4 = backend.numpy(self.head4.cell_probs(feats))[0, :, 3].reshape(32, 32)
                 gy, gx = (np.mgrid[0:32, 0:32] + 0.5) * 16.0
                 d = np.hypot(gx - center[0], gy - center[1])
                 m = np.where((d >= self.tip_ring * ring) & (d <= 1.4 * ring), w4, 0.0)
@@ -550,7 +553,7 @@ class GaugeReader:
                     center, pivot_from = c, "numbers"
             length = math.dist(center, tip)
             a_tip = math.degrees(math.atan2(tip[1] - center[1], tip[0] - center[0])) % 360
-            a = needle_angle(np.array(mx.sigmoid(self.needle(feats)))[0], center, length)
+            a = needle_angle(backend.numpy(backend.sigmoid(self.needle(feats)))[0], center, length)
             disagree = abs((a - a_tip + 180) % 360 - 180)
             if not (self.n2_guard and disagree > self.n2_guard):
                 tip = (center[0] + length * math.cos(math.radians(a)), center[1] + length * math.sin(math.radians(a)))
@@ -558,7 +561,7 @@ class GaugeReader:
                         "line_kept": not (self.n2_guard and disagree > self.n2_guard)}
         for rnd in range(self.tipwin_rounds if self.tipwin is not None and len(found) >= 2 else 0):
             win, wbox = tip_window(frame, *self._to_frame(tip, box), (x1 - x0) * w)
-            pk = peaks(np.array(mx.sigmoid(self.tipwin(encode(self.vision, win))))[0])
+            pk = peaks(backend.numpy(backend.sigmoid(self.tipwin(encode(self.vision, win))))[0])
             moved = 0.0
             if pk:
                 if self.tipwin_rule == "weighted":
@@ -588,6 +591,7 @@ class GaugeReader:
             low, second, high = (self._read_number(crop, xy) for xy in (low_xy, second_xy, high_xy))
             fallback_reads = [low, second, high]
             if low is not None and high is not None:
+                from read_scale import choose_low
                 low = choose_low(abs(low), second, high)
                 value = read_value(center, tip, min_end, mirror(center, min_end), low, high)
             path = "fallback: three numbers read by SmolVLM"

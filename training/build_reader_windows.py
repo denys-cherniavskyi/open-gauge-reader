@@ -28,7 +28,6 @@ sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # t
 
 import argparse
 import hashlib
-import itertools
 import json
 import math
 import re

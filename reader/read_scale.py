@@ -102,11 +102,18 @@ def main() -> None:
                                 "range": [low, high] if low is not None else None, "low_ok": lo, "high_ok": hi}) + "\n")
             f.flush()
             if n % 25 == 0 or n == len(rows):
-                print(f"{n}/{len(rows)}  both ends right: {both / n:.1%}  low: {low_ok / n:.1%}  high: {high_ok / n:.1%}  "
-                      f"last read {t_low!r} {t_second!r} {t_high!r} -> {low}, {high} (true {row['low']:g}, {row['high']:g})  {time.time() - start:.0f} s", flush=True)
-    summary = {"what": "step 1: three printed numbers read from small crops at predicted positions, sign from the second",
-               "n": len(rows), "both_ends_right": round(both / len(rows), 4),
-               "low_right": round(low_ok / len(rows), 4), "high_right": round(high_ok / len(rows), 4)}
+                print(
+                    f"{n}/{len(rows)}  both ends right: {both / n:.1%}  low: {low_ok / n:.1%}  high: {high_ok / n:.1%}  "
+                    f"last read {t_low!r} {t_second!r} {t_high!r} -> {low}, {high} (true {row['low']:g}, {row['high']:g})  {time.time() - start:.0f} s",
+                    flush=True,
+                )
+    summary = {
+        "what": "step 1: three printed numbers read from small crops at predicted positions, sign from the second",
+        "n": len(rows),
+        "both_ends_right": round(both / len(rows), 4),
+        "low_right": round(low_ok / len(rows), 4),
+        "high_right": round(high_ok / len(rows), 4),
+    }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

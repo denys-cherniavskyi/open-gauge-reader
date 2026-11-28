@@ -40,7 +40,6 @@ import mlx.core as mx
 import mlx.nn as nn
 import mlx.optimizers as optim
 import numpy as np
-from full_pipeline import encode
 from mlx_vlm import load
 from PIL import Image
 from prepare import crop_box

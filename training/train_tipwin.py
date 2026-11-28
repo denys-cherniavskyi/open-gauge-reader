@@ -39,7 +39,7 @@ import numpy as np
 from full_pipeline import encode
 from mlx_vlm import load
 from PIL import Image
-from train_numbers import NumberMap, peaks, target_map, train_map
+from train_numbers import peaks, target_map, train_map
 from heads import SIDE, tip_window  # noqa: E402,F401
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -206,11 +206,19 @@ def main() -> None:
     name = ("tipwin" if args.point == "tip" else "pivotwin") + ("" if args.side == SIDE else "_fine")
     head.save_weights(str(out / f"{name}.safetensors"))
     med, p90, none = tip_error(head, data["test"][0], data["test"][2])
-    summary = {"what": f"{args.point} on an enlarged window (side {args.side} face width)", "point": args.point, "side": args.side, "offset": args.offset, "train": int(tf.shape[0]),
-               "drawn": args.drawn, "stay": args.stay, "hand": bool(args.hand),
-               "test_tip_error_median_px_of_512": None if med is None else round(med, 2),
-               "test_tip_error_p90_px": None if p90 is None else round(p90, 2), "test_no_mark": round(none, 3),
-               }
+    summary = {
+        "what": f"{args.point} on an enlarged window (side {args.side} face width)",
+        "point": args.point,
+        "side": args.side,
+        "offset": args.offset,
+        "train": int(tf.shape[0]),
+        "drawn": args.drawn,
+        "stay": args.stay,
+        "hand": bool(args.hand),
+        "test_tip_error_median_px_of_512": None if med is None else round(med, 2),
+        "test_tip_error_p90_px": None if p90 is None else round(p90, 2),
+        "test_no_mark": round(none, 3),
+    }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

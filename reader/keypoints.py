@@ -35,12 +35,12 @@ import mlx.nn as nn
 import mlx.optimizers as optim
 import numpy as np
 from geometry import arc_position, read_value
+from head_math import GRID, mirror  # noqa: F401 (moved; kept importable from here)
 from metric import relative_error, summarize
 from mlx_vlm import load
 from PIL import Image
 from geometry import crop_box
 
-GRID = 32
 NAMES = ("max_end", "min_end", "center", "tip", "label_min", "label_second", "label_max")
 
 
@@ -192,17 +192,6 @@ def train(head, feats, points, args, side_px: int, epochs: int) -> None:
             err = mx.sqrt(((pred - points["valid"]) ** 2).sum(-1)) * side_px  # [N, 4] pixels
             per_point = " ".join(f"{name} {v:.1f}" for name, v in zip(NAMES, np.median(np.array(err), axis=0)))
             print(f"epoch {epoch:4d}  train L1 {loss.item():.4f}  valid median error, px of 512: {per_point}", flush=True)
-
-
-
-def mirror(center, min_end):
-    """The upper tick end as the mirror image of the lower one across the dial's vertical.
-
-    Gauge scales are symmetric (EN 837: 270 degrees, starting bottom-left), so
-    this needs one tick end instead of two; the trained head finds the lower
-    end, next to the stop pin, far more reliably than the upper one.
-    """
-    return (2 * center[0] - min_end[0], min_end[1])
 
 
 def evaluate(head, test_f, test_p, rows, out: Path, side_px: int) -> None:

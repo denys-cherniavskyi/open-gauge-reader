@@ -25,7 +25,8 @@ top of it find the dial, the needle's pivot and tip, the places of the scale num
 Open text recognition ([RapidOCR](https://github.com/RapidAI/RapidOCR): [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)
 models on [ONNX Runtime](https://onnxruntime.ai/)) reads the numbers. Geometry places the needle between
 them. Five reads with slightly changed dial boxes are voted. It runs on [MLX](https://github.com/ml-explore/mlx)
-with [mlx-vlm](https://github.com/Blaizzy/mlx-vlm) on Apple silicon.
+with [mlx-vlm](https://github.com/Blaizzy/mlx-vlm) on Apple silicon, or on [PyTorch](https://pytorch.org/)
+on the CPU anywhere else.
 
 ![The climb on MeasureBench real photos, step by step](docs/figures/progress.png)
 
@@ -87,6 +88,25 @@ python3.12 -m venv .venv-ocr && .venv-ocr/bin/pip install --no-deps -r requireme
 The base model ([`mlx-community/SmolVLM-256M-Instruct-bf16`](https://huggingface.co/mlx-community/SmolVLM-256M-Instruct-bf16),
 about 0.5 GB) downloads from Hugging Face on first use.
 
+**Without a Mac** (Linux, Windows, or a Mac without MLX): the same reader runs on PyTorch, on the CPU.
+
+```bash
+python3.12 -m venv .venv && .venv/bin/pip install -r requirements-torch.txt
+python3.12 -m venv .venv-ocr && .venv-ocr/bin/pip install --no-deps -r requirements-ocr.txt
+```
+
+It uses the same weight files; the base model is [`HuggingFaceTB/SmolVLM-256M-Instruct`](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct)
+(about 0.5 GB, only its vision part is built). The backend is chosen by itself (MLX when it is
+installed); `GAUGE_BACKEND=torch` forces PyTorch. Reading and the evaluation run on either; training
+(`training/`) still needs MLX.
+
+The two backends are the same model but not the same arithmetic (MLX computes the encoder in
+bfloat16, PyTorch on the CPU in float32). Fed the same dial cut-out, their points agree within about a
+pixel of 512 (median; up to tens of pixels where a head is unsure). A whole read is more sensitive: a
+dial box a few pixels off cuts a slightly different cut-out, and the text recognition and the vote can
+go another way. On the first 40 MeasureBench photos PyTorch read 17 right and MLX 16, with the same
+answer on 22. The numbers in this README are the MLX build's.
+
 ## Use
 
 ```bash
@@ -94,21 +114,27 @@ about 0.5 GB) downloads from Hugging Face on first use.
 ```
 
 ```json
-{"photo": "photo.jpg", "value": 3.4, "value_raw": 3.41, "scale_numbers": [0, 1, 2, 3, 4, 5, 6], "confidence": 0.71, "decision": "answer", "dial_box": [...], "pivot": [...], "tip": [...]}
+{"photo": "photo.jpg", "value": 3.4, "value_raw": 3.41, "scale_numbers": [0, 1, 2, 3, 4, 5, 6], "confidence": 0.71, "decision": "answer", "reads_spread_steps": 0.1, "dial_box": [...], "pivot": [...], "tip": [...]}
 ```
 
 - `value` is rounded to a tenth of the scale step; `value_raw` is the geometry's own number.
 - `decision` is `check` when the router (a logistic regression on the reader's self-checks) gives a
   low chance of being right; the value is still returned.
+- `reads_spread_steps`: how far the five reads differ, in steps of the scale (`null` with one read or
+  fewer than two values). It is the best sign of a right answer we have: on MeasureBench's real photos
+  the half with the smallest spread is 64% right, against 45% for all (docs/story.md, §6.3).
 - `--votes 1` reads once (about five times faster, a little less accurate).
-- About 10 s per photo with five votes on an M-series Mac.
+- About 10 s per photo with five votes on an M-series Mac; on PyTorch on the CPU about 33 s (four
+  threads of an M1 Pro).
 - The text recognition environment is found at `.venv-ocr/`, or set `GAUGE_OCR_PYTHON` to its
   Python. On a Mac, [Apple Vision](https://developer.apple.com/documentation/vision/recognizing-text-in-images)
   can be used instead: `swiftc -O reader/ocr/ocr.swift -o reader/ocr/ocr`, then run with `GAUGE_OCR=vision`.
 
-The value is read along the main (outer) scale and the main needle. The reader does not read the
-unit printed on the dial; the 711-question number above adds a unit step that is not in this
-package.
+The value is read along the main (outer) scale and the main needle. The unit is a step of its own
+(`reader/units.py`, used by `evaluation/eval_units.py` for the 711-question number above): the unit
+the text recognition read on the dial; else the unit of the instrument the question names (a
+tachometer is in rpm); else a confident kind from the picture; else a small unit head (about 2 MB,
+learnt on generated dials and open photos), kept to the units that kind of instrument can show.
 
 ## What is in this repository
 
@@ -122,7 +148,10 @@ Every folder does one job and has its own README.
 | [`training/`](training/README.md) | train your own weights: `bash training/train_all.sh` downloads or draws the data, trains every head in order and writes a weights folder; its README goes step by step | after downloading the data (the script does it) |
 | [`generator/`](generator/README.md) | the dial generator: single-needle dials with exact labels, the batches the weights learnt from | yes |
 | [`labeling/`](labeling/README.md) | the labelling page: the reader proposes the points, a person approves or drags them | yes |
+| [`answers/`](answers/README.md) | this reader's answer to every MeasureBench question, to compare with question by question | yes |
 | `docs/` | the write-up ([story.md](docs/story.md)) and its figures | |
+| `tests/` | `pytest` (fast, no model) and `pytest -m slow` (reads two photos with PyTorch on the CPU); `ruff check .` keeps the style | yes |
+| `osaudit.toml`, `audit/` | every number of the write-up and of this README traced by [osaudit](https://github.com/ASSERT-KTH/osaudit) to `audit/paper_numbers.json`, or marked with the reason it is not ours (a cited paper, a year, a setting) | `osaudit numbers` |
 
 ## The dial generator
 
@@ -175,17 +204,20 @@ Every head's training command, its data, and how close a retrained head gets to 
 
 ## Roadmap
 
-This repository grows in tagged versions; v1 stays available.
+This repository grows in tagged versions; earlier tags stay available.
 
-- **v1 (this):** the reader as a pipeline of heads, geometry and rules; it is the teacher for what follows.
-- **v2: one model, no code.** A student (SmolVLM-256M) learns "photo and question in, answer out" from
+- **v1.3 (this):** runs without a Mac, the 711-question score with the unit rerun from here, our answer to
+  every MeasureBench question, tests and CI, every number of the write-up traced.
+- **v1.4: clocks.** 118 of MeasureBench's 711 dial questions are clocks, which this reader does not read yet.
+- **v1.5: the main needle and two scales,** with more hand-labelled photos in the dataset.
+- **v1.6: linear scales.**
+- **v2.0: one model, no code.** A student (SmolVLM-256M) learns "photo and question in, answer out" from
   generated dials and from the reader's confident answers on open photos, and is measured against the
   reader on the same sets. Its weights go to a Hugging Face model repository; the teacher's labels to a
   separate dataset, apart from the hand labels.
-- **v3: loops instead of code.** One tip head refining its own guess round by round with the same
+- **v3.0: loops instead of code.** One tip head refining its own guess round by round with the same
   weights, then a controller that chooses which head to call and where to zoom, first imitating the
   pipeline, then rewarded for right readings on generated dials.
-- Wider coverage (clocks, linear scales, digital displays) and a demo that takes your own photo.
 
 ## Related work
 
@@ -205,6 +237,18 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.3:** runs without a Mac: the same weights on PyTorch on the CPU (`requirements-torch.txt`,
+  `GAUGE_BACKEND=torch`), with answers close to the MLX build's, not identical. The unit step is in the
+  package (`reader/units.py`, `evaluation/eval_units.py`, `weights/units/`), so `reproduce.sh` reruns the
+  232 of 711 (value and unit); `answers/` holds our answer to every MeasureBench question. `read.py` also
+  prints `reads_spread_steps`. Tests (`pytest`, `pytest -m slow`), ruff and osaudit run on every push.
+  Fixed: units printed in Cyrillic were never matched (no MeasureBench answer changes); in `docs/story.md`,
+  the confidence numbers of an older three-read build (the most agreeing fifth is 74.3% right with this
+  build, not 78%) and the weights' size. New in the write-up: both scoring rules on both sets with paired
+  tests (section 5.3) and confidence on this build's own reads (section 6.3). The reader's weights and
+  numbers are those of v1; `weights/units/` is new. The reference list of `docs/story.md` now gives every work a year
+  and a lasting link (authors, years and two DOIs added), and every pinned dependency is named with its licence;
+  both are checked by `tests/test_text.py`.
 - **v1.2.4:** `docs/story.md`, section 2 rewritten after a wider literature review (1983–2026): classical
   readers, neural pipelines, reading the range with text recognition, frozen encoders, vision-language models,
   datasets, and what is new here; 23 more references.
@@ -236,7 +280,7 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
   distributed. Nothing was trained on MeasureBench or RPM-10K.
 - **Base model:** [SmolVLM-256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) (Apache-2.0), downloaded
   on first use, not included.
-- **Write-up and charts** (`docs/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Write-up and charts** (`docs/`) **and our answers** (`answers/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   **Figures with photos** (`docs/figures/examples*.jpg`, `labeling-page.png`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
   as some of the photos are; the author and licence of each photo are printed under it. Only MeasureBench
   photos under a free licence are shown: most of its real photos are video frames, which we do not reproduce.
@@ -246,6 +290,10 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
   [MeasureBench repository](https://github.com/flageval-baai/MeasureBench); other numbers from the cited
   papers ([docs/story.md](docs/story.md)).
 - **Not included:** MeasureBench and RPM-10K, used for measurement only (RPM-10K's licence is "TBD").
-- **Dependencies**, installed by you and not included: MLX and mlx-vlm (MIT), RapidOCR and its PaddleOCR
-  models (Apache-2.0), ONNX Runtime (MIT), OpenCV (Apache-2.0), NumPy (BSD), Pillow (MIT-CMU), PyArrow
-  (Apache-2.0).
+- **Dependencies**, installed by you and not included (licences as their package metadata states): MLX and
+  mlx-vlm (MIT), or PyTorch (BSD-3-Clause; its wheels bundle parts under Apache-2.0, MIT and other permissive
+  licences) with Transformers, huggingface_hub and safetensors (Apache-2.0); RapidOCR and its PaddleOCR models
+  (Apache-2.0), ONNX Runtime (MIT), OpenCV (Apache-2.0), NumPy (BSD-3-Clause), Pillow (MIT-CMU), PyArrow
+  (Apache-2.0); in the text recognition environment also flatbuffers (Apache-2.0), packaging (Apache-2.0 or
+  BSD-2-Clause), protobuf (BSD-3-Clause), pyclipper (MIT), PyYAML (MIT), Shapely (BSD-3-Clause) and six (MIT);
+  for the checks pytest and ruff (MIT).

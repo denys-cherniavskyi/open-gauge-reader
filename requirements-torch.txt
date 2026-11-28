@@ -1,0 +1,9 @@
+# without a Mac: pip install -r requirements-torch.txt (the CPU wheel of torch is enough)
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0
+transformers==5.22.2
+huggingface_hub==2.4.0
+safetensors==0.8.0
+numpy
+pillow
+pyarrow  # MeasureBench evaluation only

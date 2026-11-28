@@ -17,7 +17,7 @@ single-needle dials of the synthetic split, never used while building the reader
 26.4% and 17.0%. On all 711 dial questions, with the unit, it is on par with Gemini 2.5 Pro (32.6% vs
 31.5%) and above a 4B vision-language model fine-tuned for measurement (28.5%). Reading each photo five times with
 slightly moved dial boxes is the most robust single gain we found, and the agreement of the reads
-is the best confidence signal (AUC 0.78). We release the code, the weights, the labelling page, and
+is the best confidence signal (AUC 0.75 on the real photos). We release the code, the weights, the labelling page, and
 Open Analog Gauge Keypoints: 758 openly licensed real photos with needle keypoints, labelled by a
 person and by Claude.
 
@@ -49,7 +49,8 @@ Our contributions:
 2. **A measured path from 2.2% to 45.1%** on 546 real photos, with the gain of each step (Fig. 1, §5.2),
    and the steps that did not work (§6.4).
 3. **Repeated reads with the median** as a stabiliser and a confidence signal: five reads add 25 photos
-   of 546, and on the 20% of answers the reads agree on most, 78% are right (42% on average).
+   of 546 (221 → 246), and on the fifth of photos whose reads agree best, 74.3% are right (45.1% on
+   average; §6.3).
 4. **Open Analog Gauge Keypoints**, 758 real photos under free licences with pivot, needle tip and dial
    box and a recorded author, licence and source for every photo, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page.
 5. **Two fixes for others:** the `mlx-vlm` 0.7.11 trainer lets SmolVLM see the answer during training
@@ -180,7 +181,7 @@ author, licence and source; Open Analog Gauge Keypoints (§7) provides this for 
 ![Figure 2. Reads of the release build, with Gemini 2.5 Pro's and GPT-5's answers to the same questions in the panel. On the dial: green pivot, red tip, yellow numbers read. Only MeasureBench photos under a free licence; credits under each photo.](figures/examples.jpg)
 
 All learnt parts share one frozen encoder: the [SigLIP](https://arxiv.org/abs/2303.15343) [16] vision
-encoder of [SmolVLM-256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) [14] (93M
+encoder of [SmolVLM-256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) [14, 19] (93M
 parameters). Each head is a small network on its features, about 3 MB, trained in minutes on a laptop.
 Everything runs on [MLX](https://github.com/ml-explore/mlx) [17] with [mlx-vlm](https://github.com/Blaizzy/mlx-vlm)
 [18] on Apple silicon; the weights are stored as [safetensors](https://github.com/huggingface/safetensors).
@@ -293,8 +294,28 @@ questions, in three categories:
 On the 546 real single-needle photos the reader is right where Gemini 2.5 Pro is wrong on 141 photos, and
 the other way round on 88 (paired sign test, p < 0.001). On the synthetic split the gap is wider: 121
 against 22. On all 711 dial questions with the unit, the reader is on par with Gemini 2.5 Pro, not above
-it: 8 questions, within one standard error (about 12). The 711 score uses the instrument kind named in
+it: 8 questions apart (p = 0.65 in a paired test, next paragraph). The 711 score uses the instrument kind named in
 the question, as the models get it too; from the image alone an earlier build scored 213 against 229.
+
+**Both rules on both sets.** The main table gives each set under one rule. Here are all four
+combinations, with the reader taking the instrument kind from the question on both sets (on the 546
+photos this adds 8 right values to the 246 read from the picture alone). The last two columns are a
+paired exact test against Gemini 2.5 Pro (McNemar: a two-sided binomial test on the questions only one
+of the two gets right):
+
+| questions | rule | this reader | Gemini 2.5 Pro | GPT-5 | right only here / only Gemini | p |
+|---|---|---|---|---|---|---|
+| 546 single-needle | value | **254 (46.5%)** | 193 (35.3%) | 114 (20.9%) | 142 / 81 | 0.00005 |
+| 546 single-needle | value and unit | **230 (42.1%)** | 192 (35.2%) | 114 (20.9%) | 123 / 85 | 0.010 |
+| all 711 dial | value | **257 (36.1%)** | 225 (31.6%) | 130 (18.3%) | 144 / 112 | 0.053 |
+| all 711 dial | value and unit | **232 (32.6%)** | 224 (31.5%) | 130 (18.3%) | 124 / 116 | 0.65 |
+
+On single-needle dials the reader is ahead of Gemini 2.5 Pro under either rule. Over all 711 dial
+questions it is ahead on the value at the edge of significance and on par with the unit: it reads 592
+of the 711 and counts the other 119 (118 clocks and one ammeter) as wrong. Against GPT-5 every row has
+p < 10⁻¹⁰. Three of the 711 questions take their unit from a small unit head whose per-question answers
+were not saved; the total of 232 shows that two of the three are right, and p is 0.651 to 0.653
+whichever two they are.
 
 Two caveats. The reader's rules were chosen while looking at its misses on the real photos, so the real
 numbers favour it; the synthetic split is the clean comparison. And the comparison is with the models
@@ -351,10 +372,21 @@ the scale from the true one; panel meters with the pivot under a cover are the h
 
 ### 6.3 Confidence
 
-The agreement of three reads with the reader's own confidence, without any fitting: on the 20% of answers
-it is most sure of, 78% are right on MeasureBench (42% on average) and 57% on RPM-10K (23% on average).
-The released router, trained only on drawn frames, answers on its own for 54% of MeasureBench photos and
-is right on 57% of them, against 31% on the photos it marks "check".
+How far the five reads spread, in steps of the scale, is the best sign of a right answer we have, and it
+costs nothing once the reader reads five times. Answering only on the photos whose reads agree best,
+nothing fitted:
+
+| set (right as the set scores) | all photos | most agreeing half | most agreeing fifth | AUC |
+|---|---|---|---|---|
+| MeasureBench real, 546 single-needle | 45.1% | 64.1% | 74.3% | 0.75 |
+| MeasureBench synthetic, 330 single-needle | 56.4% | 74.5% | 80.3% | 0.75 |
+| RPM-10K, first 600, within 1% | 16.2% | 24.7% | 39.2% | 0.73 |
+| Meter_Reading test, 302, within 2% | 90.7% | 97.4% | 96.7% | 0.80 |
+
+The released router, trained only on drawn frames, separates less well on photos (AUC 0.67 on
+MeasureBench's real photos), and adding its confidence to the agreement does not help there (0.74). It
+answers on its own for 54% of MeasureBench photos and is right on 57% of them, against 31% on the photos
+it marks "check". `read.py` prints the spread of the five reads, so a user can set their own bar.
 
 ### 6.4 What did not work
 
@@ -369,6 +401,10 @@ is right on 57% of them, against 31% on the photos it marks "check".
 - **Rectifying the dial** to a frontal view with a rim head: worse, as the rim head was imprecise.
 - **Unwrapping the dial, the pivot from the ticks, reading by tick marks, a 7B VLM for the numbers**
   (Qwen2.5-VL-7B, 4-bit: 51 against 73 right for our recogniser).
+- **Stopping early** when the first two reads agree (within 1% of the scale span), the rule fixed
+  before looking: the first two agree on fewer than half the real photos, so it saves about a fifth of
+  the time (9.6 → 7.6 s a photo on MeasureBench, where it reads 249 against 246), and loses 4 to 6 right
+  answers on the synthetic split, RPM-10K and the drawn set.
 - **Clocks.** A head on generated clocks reads 2.5% of MeasureBench's 118 real clocks; fine-tuned on
   about 1,200 real clocks from OpenImages, it got worse. A clock has two or three similar hands and an
   ornate face, and 51 of the 118 ask for the exact second.
@@ -413,7 +449,9 @@ That is what made it work, and it is also its limit.
 - The rules were chosen while looking at MeasureBench's misses, so the real-world number is optimistic;
   the synthetic split is the clean one.
 - Two scales on one dial and second needles are the most common systematic misses.
-- About 10 s per photo with five reads; MLX only (Apple silicon).
+- About 10 s per photo with five reads on MLX (Apple silicon). A PyTorch backend runs the same weights
+  on the CPU of any system, about 33 s per photo; its answers are close to, not identical with, the MLX
+  build's, and every number here is the MLX build's.
 
 ## 10. Next
 
@@ -424,7 +462,7 @@ code and the dataset will grow in tagged versions.
 ## 11. Release
 
 - Code and weights: [open-gauge-reader](https://github.com/denys-cherniavskyi/open-gauge-reader),
-  Apache-2.0 (22.7 MB of weights; the base encoder downloads from Hugging Face).
+  Apache-2.0 (25.4 MB of weights; the base encoder downloads from Hugging Face).
 - Dataset: [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints).
 - Every part learnt only from open data: Meter_Reading (Apache-2.0), our generated dials and the open
   photos. Nothing was trained on MeasureBench (only measured) or on RPM-10K.
@@ -445,7 +483,7 @@ Built over four days (23–26 November 2026) on one laptop, with [Claude](https:
    Benchmarking Visual Measurement Reading with MeasureBench.* CVPR 2026. [arXiv:2510.26865](https://arxiv.org/abs/2510.26865);
    [project page](https://flageval-baai.github.io/MeasureBenchPage/); [data](https://huggingface.co/datasets/FlagEval/MeasureBench).
 2. F. Wang, C. Weng, X. Wang, Z. Chen, Z. Zhao, J. Tang. *DialBench: Towards Accurate Reading Recognition
-   of Pointer Meter using Large Foundation Models.* [arXiv:2511.21982](https://arxiv.org/abs/2511.21982);
+   of Pointer Meter using Large Foundation Models.* arXiv preprint, 2025. [arXiv:2511.21982](https://arxiv.org/abs/2511.21982);
    [code and RPM-10K](https://github.com/Event-AHU/DialBench).
 3. B. Howells, J. Charles, R. Cipolla. *Real-Time Analogue Gauge Transcription on Mobile Phone.* CVPR
    Workshops 2021, pp. 2369–2377. [Paper](https://openaccess.thecvf.com/content/CVPR2021W/MAI/html/Howells_Real-Time_Analogue_Gauge_Transcription_on_Mobile_Phone_CVPRW_2021_paper.html).
@@ -459,24 +497,26 @@ Built over four days (23–26 November 2026) on one laptop, with [Claude](https:
 7. uhyon. *mv2npp-gauge-reading.* [GitHub](https://github.com/uhyon/mv2npp-gauge-reading), MIT, 2026.
 8. C. Yang, W. Xie, A. Zisserman. *It's About Time: Analog Clock Reading in the Wild.* CVPR 2022.
    [arXiv:2111.09162](https://arxiv.org/abs/2111.09162); [code](https://github.com/charigyang/itsabouttime).
-9. Hu et al. *State Beyond Appearance (TriSCA).* [arXiv:2604.26614](https://arxiv.org/abs/2604.26614).
+9. Y. Hu, G. Li, Y. Lan, Q. Yu, Z. Yang, J. Jing et al. *State Beyond Appearance: Diagnosing and Improving State
+   Consistency in Dial-Based Measurement Reading* (TriSCA). arXiv preprint, 2026. [arXiv:2604.26614](https://arxiv.org/abs/2604.26614).
 10. A. Mueez, A. Baranwal, J. Chaj-Mejia, G. Bhatia, J. T. Voelker, S. Vyas. *Vision-Language Models for
-    Analog Gauge Reading: An Empirical Study of Specialization, Transfer and Reliability.*
+    Analog Gauge Reading: An Empirical Study of Specialization, Transfer and Reliability.* arXiv preprint, 2026.
     [arXiv:2608.17723](https://arxiv.org/abs/2608.17723).
 11. J. Gallagher. *Turn Analog Dials into Digital Data with Computer Vision.* Roboflow blog, 2022
     ([link](https://blog.roboflow.com/read-analog-dials-computer-vision); a formula fitted per gauge);
     LiLz Gauge (setup per gauge by the user). Neither publishes accuracy.
-12. *InSituMeasure.* [arXiv:2609.04014](https://arxiv.org/abs/2609.04014).
-13. goodcoffee. *Meter_Reading.* [Hugging Face](https://huggingface.co/datasets/goodcoffee/Meter_Reading), Apache-2.0.
-14. Hugging Face. *SmolVLM-256M-Instruct* [19]. [Model](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct), Apache-2.0;
+12. C. Shen, X. Li, Y. Zhou, J. Yao, H. Guan, Z. Wang et al. *InSituMeasure: Probing Situated Measurement Grounding
+    in Industrial Scenes with Multimodal Large Language Models.* arXiv preprint, 2026. [arXiv:2609.04014](https://arxiv.org/abs/2609.04014).
+13. goodcoffee. *Meter_Reading.* Hugging Face dataset, 2024. [Hugging Face](https://huggingface.co/datasets/goodcoffee/Meter_Reading), Apache-2.0.
+14. Hugging Face. *SmolVLM-256M-Instruct* [19]. Model, 2025. [Model](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct), Apache-2.0;
     the MLX copy used here: [mlx-community/SmolVLM-256M-Instruct-bf16](https://huggingface.co/mlx-community/SmolVLM-256M-Instruct-bf16).
-15. RapidAI. *RapidOCR.* [GitHub](https://github.com/RapidAI/RapidOCR) (PaddleOCR models on ONNX Runtime).
+15. RapidAI. *RapidOCR* (rapidocr-onnxruntime 1.4.4, 2025). [GitHub](https://github.com/RapidAI/RapidOCR) (PaddleOCR models on ONNX Runtime).
 16. X. Zhai, B. Mustafa, A. Kolesnikov, L. Beyer. *Sigmoid Loss for Language Image Pre-Training* (SigLIP).
     ICCV 2023. [arXiv:2303.15343](https://arxiv.org/abs/2303.15343).
 17. A. Hannun, J. Digani, A. Katharopoulos, R. Collobert. *MLX: Efficient and flexible machine learning on
     Apple silicon.* 2023. [GitHub](https://github.com/ml-explore/mlx).
-18. Blaizzy and contributors. *mlx-vlm: vision-language models on MLX.* [GitHub](https://github.com/Blaizzy/mlx-vlm).
-19. A. Marafioti, O. Zohar et al. *SmolVLM: Redefining small and efficient multimodal models.*
+18. Blaizzy and contributors. *mlx-vlm: vision-language models on MLX* (version 0.7.11, 2026). [GitHub](https://github.com/Blaizzy/mlx-vlm).
+19. A. Marafioti, O. Zohar et al. *SmolVLM: Redefining small and efficient multimodal models.* arXiv preprint, 2025.
     [arXiv:2504.05299](https://arxiv.org/abs/2504.05299).
 20. Z. Dong, Y. Gao, Y. Yan, F. Chen. *Vector Detection Network: An Application Study on Robots Reading
     Analog Meters in the Wild.* IEEE Transactions on Artificial Intelligence 2(5), 2021.
@@ -514,11 +554,11 @@ Built over four days (23–26 November 2026) on one laptop, with [Claude](https:
 33. L. Zuo, P. He, C. Zhang, Z. Zhang. *A Robust Approach to Reading Recognition of Pointer Meters Based on
     Improved Mask-RCNN.* Neurocomputing 388:90–101, 2020. [doi:10.1016/j.neucom.2020.01.032](https://doi.org/10.1016/j.neucom.2020.01.032).
 34. S. Dumberger, R. Edlinger, R. Froschauer. *Autonomous Real-Time Gauge Reading in an Industrial
-    Environment.* IEEE ETFA 2020.
+    Environment.* IEEE ETFA 2020. [doi:10.1109/ETFA46521.2020.9211895](https://doi.org/10.1109/ETFA46521.2020.9211895).
 35. Y. Shu, S. Liu, H. Xu, F. Jiang. *Read Pointer Meters in Complex Environments Based on a Human-like
     Alignment and Recognition Algorithm.* [arXiv:2302.14323](https://arxiv.org/abs/2302.14323), 2023.
 36. J. Sun, Z. Huang, Y. Zhang. *A Novel Automatic Reading Method of Pointer Meters Based on Deep
-    Learning.* Neural Computing and Applications 35(11):8357–8370, 2023.
+    Learning.* Neural Computing and Applications 35(11):8357–8370, 2023. [doi:10.1007/s00521-022-08110-7](https://doi.org/10.1007/s00521-022-08110-7).
 37. H. Fan, Y. Li. *Image Recognition and Reading of Single Pointer Meter Based on Deep Learning.* IEEE
     Sensors Journal 24(15):25163–25174, 2024. [IEEE Xplore](https://ieeexplore.ieee.org/document/10571813/).
 38. G. Salomon, R. Laroca, D. Menotti. *Deep Learning for Image-based Automatic Dial Meter Reading: Dataset

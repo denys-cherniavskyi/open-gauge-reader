@@ -63,7 +63,7 @@ def items(folder: str, split: str, per_dial: int, rng: random.Random):
         r = json.loads(l)
         labels = list(r["labels"])
         rng.shuffle(labels)
-        for value, text, x, y in labels[:per_dial]:
+        for _value, text, x, y in labels[:per_dial]:
             out.append({"frame": base / r["image"], "x": x, "y": y, "face_w": r["face_box"][2], "text": text})
     return out
 
@@ -93,7 +93,10 @@ def degrade(img: Image.Image, rng: random.Random) -> Image.Image:
             a = np.asarray(img, dtype=np.float32) + np.random.default_rng(rng.randint(0, 10**9)).normal(0, rng.uniform(6, 20), (512, 512, 3))
             img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
         else:
-            buf = _io.BytesIO(); img.save(buf, "JPEG", quality=rng.randint(12, 35)); buf.seek(0); img = Image.open(buf).convert("RGB")
+            buf = _io.BytesIO()
+            img.save(buf, "JPEG", quality=rng.randint(12, 35))
+            buf.seek(0)
+            img = Image.open(buf).convert("RGB")
     return img
 
 
@@ -145,8 +148,10 @@ def main() -> None:
     test = items("synth", "test", 2, rng) + items("synth2", "test", 2, rng)
     real_valid = []
     if args.real:
+
         def load_real(part):
             return [dict(json.loads(l), frame=Path(json.loads(l)["frame"])) for l in (Path(args.real) / f"{part}.jsonl").read_text().splitlines() if l.strip()]
+
         real_train = load_real("train")
         rng.shuffle(real_train)
         per_text, kept = {}, []
@@ -186,10 +191,16 @@ def main() -> None:
             extra = f", real {exact(head, rf, ry):.1%}" if rf is not None else ""
             print(f"epoch {epoch:3d}  loss {loss.item():.4f}  valid: whole number right {exact(head, vf, vy):.1%}{extra}", flush=True)
     head.save_weights(str(out / "reader.safetensors"))
-    summary = {"what": "number-reader head (6 character slots)", "train_windows": int(n),
-               "test_whole_number_right": round(exact(head, sf, sy), 3), "test_windows": int(sf.shape[0]),
-               "real": args.real, "real_valid_whole_number_right": round(exact(head, rf, ry), 3) if rf is not None else None,
-               "real_valid_windows": len(real_valid), "aug": args.aug}
+    summary = {
+        "what": "number-reader head (6 character slots)",
+        "train_windows": int(n),
+        "test_whole_number_right": round(exact(head, sf, sy), 3),
+        "test_windows": int(sf.shape[0]),
+        "real": args.real,
+        "real_valid_whole_number_right": round(exact(head, rf, ry), 3) if rf is not None else None,
+        "real_valid_windows": len(real_valid),
+        "aug": args.aug,
+    }
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

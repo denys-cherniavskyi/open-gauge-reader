@@ -1,0 +1,38 @@
+# Every push and pull request: ruff, the tests (the slow ones read two photos with PyTorch on the CPU), and
+# every number of docs/story.md and README.md traced to audit/paper_numbers.json by osaudit.
+name: checks
+on:
+  push:
+  pull_request:
+
+jobs:
+  code:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The reader, PyTorch on the CPU
+        run: pip install -r requirements-torch.txt -r requirements-dev.txt
+      - name: The text recognition, in its own environment
+        run: |
+          python -m venv .venv-ocr
+          .venv-ocr/bin/pip install --no-deps -r requirements-ocr.txt
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-smolvlm-256m-instruct-d039ab0
+      - run: ruff check .
+      - run: pytest -m "slow or not slow"
+
+  numbers:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install "osaudit @ git+https://github.com/ASSERT-KTH/osaudit@79e3bb737266e3162f66e4f213a4e985975bd5fb"
+      - run: osaudit numbers
+      - run: osaudit schema

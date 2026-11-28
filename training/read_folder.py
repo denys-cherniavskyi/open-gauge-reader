@@ -50,23 +50,54 @@ def main() -> None:
     ap.add_argument("--radius-tol", type=float, default=0.0)
     ap.add_argument("--tip-peak", action="store_true", help="tip from the strongest peak of the points head's map, not its mean")
     ap.add_argument("--tipwin-rounds", type=int, default=1, help="run the tip-window head again on a window re-centred on its answer, up to N rounds")
-    ap.add_argument("--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring")
+    ap.add_argument(
+        "--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring"
+    )
     ap.add_argument("--vote", type=int, default=1)
     ap.add_argument("--limit", type=int, default=0, help="read only the first N photos, for a quick check")
     args = ap.parse_args()
     base = Path(args.dir)
     found = [json.loads(l) for l in (base / "found.jsonl").read_text().splitlines() if l.strip()]
     todo = [s for s in found if s["id"][0] in args.ids_prefix and (base / "images" / f"{s['id']}.jpg").exists()]
-    todo = todo[:args.limit] if args.limit else todo
+    todo = todo[: args.limit] if args.limit else todo
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     done = set()
     path = out / "answers.jsonl"
     if path.exists():
         done = {json.loads(l)["id"] for l in path.read_text().splitlines() if l.strip()}
-    chosen = {k: getattr(args, k) for k in ("dial", "points4", "points7", "numbers", "needle", "reader", "reader_mode", "tipwin", "tipwin_rule",
-                                            "scale_filter", "mult_rule", "n2_guard", "points4_extra", "tta", "rim", "tach", "radius_tol", "vote", "tip_peak", "tip_ring", "tipwin_rounds", "router")
-              if getattr(args, k)} if args.dial else dict(HEADS)
+    chosen = (
+        {
+            k: getattr(args, k)
+            for k in (
+                "dial",
+                "points4",
+                "points7",
+                "numbers",
+                "needle",
+                "reader",
+                "reader_mode",
+                "tipwin",
+                "tipwin_rule",
+                "scale_filter",
+                "mult_rule",
+                "n2_guard",
+                "points4_extra",
+                "tta",
+                "rim",
+                "tach",
+                "radius_tol",
+                "vote",
+                "tip_peak",
+                "tip_ring",
+                "tipwin_rounds",
+                "router",
+            )
+            if getattr(args, k)
+        }
+        if args.dial
+        else dict(HEADS)
+    )
     chosen.setdefault("router", ROUTER)
     (out / "settings.json").write_text(json.dumps({k: str(v) for k, v in chosen.items()}, indent=2) + "\n")
     reader = GaugeReader(letterbox=True, fallback=False, rotations=(), **chosen)

@@ -14,22 +14,11 @@ import numpy as np
 from full_pipeline import encode
 from keypoints import GRID, Head
 from PIL import Image
+from head_math import (CHARS, END, SIDE, SLOTS, WINDOW, _ray_sum, decode, needle_angle,  # noqa: F401 (moved; kept importable from here)
+                       peaks, tip_window, window)
 
 # ---------------------------------------------------------------- number reader (train_reader.py)
 
-CHARS = "0123456789.-"
-END = len(CHARS)
-SLOTS = 6
-WINDOW = 0.2  # share of the dial face width
-
-
-def decode(ids) -> str:
-    out = ""
-    for i in ids:
-        if i == END:
-            break
-        out += CHARS[i]
-    return out
 
 class NumberReader(nn.Module):
     def __init__(self, dims: int = 768, hidden: int = 256):
@@ -49,10 +38,6 @@ class NumberReader(nn.Module):
         att = mx.softmax((self.queries[None] @ k.transpose(0, 2, 1)) / 16.0, axis=-1)  # [B, SLOTS, 256]
         return self.out(att @ h)
 
-def window(frame: Image.Image, x: float, y: float, face_w: float) -> Image.Image:
-    half = WINDOW * face_w / 2
-    return frame.crop((int(x - half), int(y - half), int(x + half), int(y + half))).resize((512, 512), Image.LANCZOS)
-
 
 # ---------------------------------------------------------------- number map and needle line (train_numbers.py)
 
@@ -70,58 +55,26 @@ class NumberMap(nn.Module):
         h = nn.gelu(self.mix(h)) + h
         return self.out(h)[..., 0]
 
-def _ray_sum(prob, center, rs, a):
-    """Sum of the map along a ray, sampled with bilinear interpolation."""
-    gx = (center[0] + rs * np.cos(np.radians(a))) / 512 * GRID - 0.5
-    gy = (center[1] + rs * np.sin(np.radians(a))) / 512 * GRID - 0.5
-    ok = (gx >= 0) & (gx <= GRID - 1) & (gy >= 0) & (gy <= GRID - 1)
-    if not ok.any():
-        return 0.0
-    gx, gy = gx[ok], gy[ok]
-    x0, y0 = np.floor(gx).astype(int), np.floor(gy).astype(int)
-    x1, y1 = np.minimum(x0 + 1, GRID - 1), np.minimum(y0 + 1, GRID - 1)
-    fx, fy = gx - x0, gy - y0
-    v = (prob[y0, x0] * (1 - fx) * (1 - fy) + prob[y0, x1] * fx * (1 - fy)
-         + prob[y1, x0] * (1 - fx) * fy + prob[y1, x1] * fx * fy)
-    return float(v.sum())
 
-def needle_angle(prob: np.ndarray, center, length) -> float:
-    """Degrees (atan2 in cut-out pixels, y down) of the ray from the pivot that
-    gathers most of the marked cells between 15% and 100% of the needle length."""
-    rs = np.linspace(0.15, 1.0, 32) * max(length, 16.0)
-    coarse = np.arange(0.0, 360.0, 1.0)
-    best_a = coarse[int(np.argmax([_ray_sum(prob, center, rs, a) for a in coarse]))]
-    fine = np.arange(best_a - 1.0, best_a + 1.0, 0.05)
-    best_a = fine[int(np.argmax([_ray_sum(prob, center, rs, a) for a in fine]))]
-    return float(best_a % 360.0)
+# ---------------------------------------------------------------- unit (train_unit.py)
 
-def peaks(prob: np.ndarray, threshold: float = 0.3) -> list[tuple[float, float, float]]:
-    """(x, y in 512-px cut-out, score) at local maxima above the threshold,
-    refined by the weighted mean of the 3x3 neighbourhood."""
-    out = []
-    p = np.pad(prob, 1)
-    for y in range(GRID):
-        for x in range(GRID):
-            v = prob[y, x]
-            if v < threshold or v < p[y : y + 3, x : x + 3].max():
-                continue
-            w = p[y : y + 3, x : x + 3]
-            dy, dx = np.mgrid[-1:2, -1:2]
-            cx = x + 0.5 + float((w * dx).sum() / w.sum())
-            cy = y + 0.5 + float((w * dy).sum() / w.sum())
-            out.append((cx / GRID * 512, cy / GRID * 512, float(v)))
-    return out
+class UnitHead(nn.Module):
+    """Which unit the dial is in, from its 32x32 features: a few attention queries, then the classes."""
+
+    def __init__(self, dims: int = 768, hidden: int = 256, classes: int = 26, queries: int = 2):
+        super().__init__()
+        self.proj = nn.Linear(dims, hidden)
+        self.queries = mx.random.normal((queries, hidden)) * 0.02
+        self.out = nn.Sequential(nn.Linear(queries * hidden, hidden), nn.GELU(), nn.Linear(hidden, classes))
+
+    def __call__(self, f):
+        x = self.proj(f.astype(mx.float32))
+        att = mx.softmax((self.queries[None] @ x.transpose(0, 2, 1)) / np.sqrt(x.shape[-1]), axis=-1)
+        z = (att @ x).reshape(x.shape[0], -1)
+        return self.out(z)
 
 
 # ---------------------------------------------------------------- tip window (train_tipwin.py)
-
-SIDE = 0.5  # window side, share of the face width
-
-
-def tip_window(frame: Image.Image, cx: float, cy: float, face_w: float, side: float = SIDE):
-    half = side * face_w / 2
-    box = (cx - half, cy - half, cx + half, cy + half)
-    return frame.crop(tuple(int(round(v)) for v in box)).resize((512, 512), Image.LANCZOS), box
 
 
 # ---------------------------------------------------------------- whole-dial features (train_fraction.py)

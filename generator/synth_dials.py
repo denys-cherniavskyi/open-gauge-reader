@@ -316,7 +316,7 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
         r2 = r_in - gap * 2 - font_px * 2.2
         f2 = load_font(font_file(rng), max(10, int(font_px * 0.7)))
         red = (200, 30, 30)
-        for i, v in enumerate(values[:: max(1, len(values) // 4)]):
+        for v in values[:: max(1, len(values) // 4)]:
             phi = angle_of(v)
             d.line((*polar(p, r2, phi), *polar(p, r2 - major_len * 0.5, phi)), fill=red + (255,), width=width)
             text = f"{v * factor:.0f}"
@@ -604,7 +604,9 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--panel-share", type=float, default=0.0, help="share of panel meters")
     ap.add_argument("--second-needle-share", type=float, default=0.0, help="share of dials with a second pointer")
-    ap.add_argument("--real-markers", action="store_true", help="needle and pointer colours as on real gauges: dark main needle, red/orange set-point or drag pointers, one or two, a drag pointer often just past the needle")
+    ap.add_argument("--real-markers", action="store_true",
+                    help="needle and pointer colours as on real gauges: dark main needle, red/orange set-point or drag pointers, "
+                         "one or two, a drag pointer often just past the needle")
     ap.add_argument("--append", action="store_true")
     ap.add_argument("--fonts", help="folder of .ttf/.otf fonts (or a comma-separated list); default: the system's")
     args = ap.parse_args()

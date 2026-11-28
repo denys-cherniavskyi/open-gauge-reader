@@ -105,7 +105,8 @@ The commands are the ones that made them. Five things differ:
   which did not see those frames either.
 - **Random starts:** the trainers draw random initial weights, so two runs differ a little.
 
-So expect heads close to the released ones, not the same files.
+So expect heads close to the released ones, not the same files. The whole chain has been run in its quick
+form (`QUICK=1`); a full retrain has not yet been measured against the released weights.
 
 ## Files
 

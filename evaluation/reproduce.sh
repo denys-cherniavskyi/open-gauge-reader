@@ -27,5 +27,13 @@ $PY evaluation/eval_drawn.py $F --limit "$LIMIT" --out $R/drawn
 echo "== RPM-10K, the first 600 test photos"
 RPM_LIMIT=600; [ "$LIMIT" != 0 ] && RPM_LIMIT=$LIMIT
 $PY evaluation/rpm_read.py --split test $F --limit "$RPM_LIMIT" --out $R/rpm600
+echo "== MeasureBench, the other dial kinds of the 711: compasses and meters"
+for k in compass gas_meter electricity_meter flow_meter water_meter; do
+  $PY evaluation/read_kind.py --kind $k $F --limit "$LIMIT" --out $R/measurebench-$k
+done
+echo "== value and unit, on the 546 and on all 711 dial questions"
+U=$W/units; [ -d "$U" ] || U=weights/units  # heads you trained come without a unit head: the released one
+$PY evaluation/eval_units.py --real $R/measurebench-real --others $R/measurebench --weights $U --out $R/units
+OURS711=$($PY -c "import json, sys; print(json.load(open(sys.argv[1]))['711 dial, value and unit'])" $R/units/summary.json)
 echo "== the same questions as Gemini 2.5 Pro and GPT-5"
-$PY evaluation/compare_vlms.py --real $R/measurebench-real --synth $R/measurebench-synthetic --out $R/compare
+$PY evaluation/compare_vlms.py --real $R/measurebench-real --synth $R/measurebench-synthetic --ours-711 "$OURS711" --out $R/compare

@@ -44,6 +44,30 @@ def step_of(numbers):
     return gaps[mid] if len(gaps) % 2 else (gaps[mid - 1] + gaps[mid]) / 2
 
 
+def answer(reader: GaugeReader, photo) -> dict:
+    """One photo's reading as read.py prints it: the value rounded to a tenth of the scale step,
+    and the pivot and the tip in the photo's own pixels."""
+    r = reader.read(photo)
+    step = step_of(r.get("numbers_read") or [])
+    value = r.get("value")
+    rounded = None if value is None or not step else round(round(value / (step / 10)) * (step / 10), 6)
+    s = r.get("steps") or {}
+    box = s.get("dial_box")
+    reads = [v for v in (r.get("signals") or {}).get("vote_values") or [] if v is not None]
+    spread = round((max(reads) - min(reads)) / step, 2) if len(reads) >= 2 and step else None  # in scale steps
+
+    def to_photo(p):  # the reader keeps points in the 512 x 512 dial cut-out
+        if not box or not p:
+            return None
+        return [round(box[0] + p[0] * (box[2] - box[0]) / 512, 1), round(box[1] + p[1] * (box[3] - box[1]) / 512, 1)]
+    return {
+        "photo": str(photo), "value": rounded if rounded is not None else value, "value_raw": value,
+        "scale_numbers": r.get("numbers_read"), "confidence": r.get("confidence"), "decision": r.get("decision"),
+        "reads_spread_steps": spread,  # how far the reads differ, in scale steps: the smaller, the likelier right
+        "dial_box": box, "pivot": to_photo(s.get("center")), "tip": to_photo(s.get("tip")),  # photo pixels
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("photos", nargs="+")
@@ -51,22 +75,7 @@ def main() -> None:
     args = ap.parse_args()
     reader = build(args.votes)
     for photo in args.photos:
-        r = reader.read(photo)
-        step = step_of(r.get("numbers_read") or [])
-        value = r.get("value")
-        rounded = None if value is None or not step else round(round(value / (step / 10)) * (step / 10), 6)
-        s = r.get("steps") or {}
-        box = s.get("dial_box")
-
-        def to_photo(p):  # the reader keeps points in the 512 x 512 dial cut-out
-            if not box or not p:
-                return None
-            return [round(box[0] + p[0] * (box[2] - box[0]) / 512, 1), round(box[1] + p[1] * (box[3] - box[1]) / 512, 1)]
-        print(json.dumps({
-            "photo": str(photo), "value": rounded if rounded is not None else value, "value_raw": value,
-            "scale_numbers": r.get("numbers_read"), "confidence": r.get("confidence"), "decision": r.get("decision"),
-            "dial_box": box, "pivot": to_photo(s.get("center")), "tip": to_photo(s.get("tip")),  # photo pixels
-        }), flush=True)
+        print(json.dumps(answer(reader, photo)), flush=True)
 
 
 if __name__ == "__main__":
