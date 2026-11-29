@@ -382,6 +382,8 @@ On the same questions as Gemini 2.5 Pro and GPT-5, scored with the benchmark's r
 | clocks (118) | time right | **55 (46.6%)** | 24 (20.3%) | 12 (10.2%) |
 | all dial questions (711), clocks included | value and unit right | **287 (40.4%)** | 224 (31.5%) | 130 (18.3%) |
 
+![Figure 9. MeasureBench's clocks for all three systems, by what the question asks: the minute, or the second (the reader answers h:mm).](figures/clocks-measurebench.png)
+
 The reader is right on 39 of the 67 clocks asked to the minute and 16 of the 51 asked to the second (it
 answers `h:mm`, which the rule reads as `h:mm:00`). On all 711 dial questions it is now ahead of Gemini 2.5
 Pro: right only here on 160, only Gemini on 97 (p < 0.001), where v1.3 was on par. It is also ahead of
@@ -399,6 +401,14 @@ and COCO photos; the film frames (1,244) touched no choice: 33.1% within one min
 kind, wall clocks are read best (28.6% within one minute), tower clocks (13.3%) and wristwatches (13.6%)
 worst.
 
+![Figure 10. TickTockVQA's test split within two minutes: this reader, never trained on it, next to the numbers its paper reports for the whole split.](figures/clocks-ticktock.png)
+
+On the 30 real clocks held out when the clock head was trained, 12 are read right (the hour, and the minute within
+one; the time as labelled by Yang et al. [8], used here only to check). Fig. 11 shows six of them, three right and three
+wrong, with what the reader found.
+
+![Figure 11. Reads on clocks held out from training: the centre (green), the 12, 3, 6 and 9 marks (blue), the two strongest hands (red, orange) and the numerals read (yellow); credits under each photo.](figures/clocks-examples.jpg)
+
 **What did not help.** A head that also says which hand each direction holds (hour, minute or second), to
 give the second back: worse on everything but the film frames. Turning the dial upright by the head's own
 12, 3, 6 and 9 marks, and moving the centre to where its 12-6 and 3-9 lines cross: both worse than the
@@ -415,9 +425,9 @@ right on 334 (61%). The reader wins where the needle and the numbers are clear b
 number. It loses where there are no numbers to read (fuel gauges), where a multiplier is printed small,
 where two scales share the dial, and on near misses of one division.
 
-![Figure 9. The reader right, Gemini 2.5 Pro wrong. The panel on each photo shows the true value and each system's answer; credits under each photo.](figures/examples-ours-right.jpg)
+![Figure 12. The reader right, Gemini 2.5 Pro wrong. The panel on each photo shows the true value and each system's answer; credits under each photo.](figures/examples-ours-right.jpg)
 
-![Figure 10. Gemini 2.5 Pro right, the reader wrong; credits under each photo.](figures/examples-gemini-right.jpg)
+![Figure 13. Gemini 2.5 Pro right, the reader wrong; credits under each photo.](figures/examples-gemini-right.jpg)
 
 ### 6.2 Where the misses are
 
@@ -486,14 +496,14 @@ within 3.6 px and the hour hand within 1.7° (medians). 149 of the OpenImages cl
 test split and are flagged, so they can be left out when measuring there.
 
 **Labelling.** Round one: 300 photos pre-labelled by the reader; a person checked each in a web page and
-dragged the wrong points (Fig. 11). The page keeps a streak and gives ranks, from Trainee to Chief
+dragged the wrong points (Fig. 14). The page keeps a streak and gives ranks, from Trainee to Chief
 Metrologist. Rounds two and three: photos screened (is it an analog gauge of the named kind?), then
 labelled partly by the person and partly by Claude by eye, blind (no model pre-labels and no human labels
 in view), from a pixel grid over the photo and zoomed windows around the pivot and the tip. On photos the
 person had labelled and Claude had not seen, the needle direction agreed within 0.1–4.5°. 325 photos are
 labelled by the person, 433 by Claude, with Claude's confidence per photo.
 
-![Figure 11. The labelling page: Enter approves the marks, or drag the wrong one. Photo in the screenshot: "Manometer mit CO2 Flasche" by Lupus in Saxonia, CC BY-SA 4.0.](figures/labeling-page.png)
+![Figure 14. The labelling page: Enter approves the marks, or drag the wrong one. Photo in the screenshot: "Manometer mit CO2 Flasche" by Lupus in Saxonia, CC BY-SA 4.0.](figures/labeling-page.png)
 
 ## 8. Discussion: one small base, many heads
 

@@ -298,6 +298,9 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.4.1:** the clocks get their own figures in `docs/story.md` §5.4 (Figs. 9-11): MeasureBench's clocks by
+  what the question asks, TickTockVQA next to its paper's numbers, and reads drawn on clocks held out from
+  training. Figures 5 and 7 show the 711 with the clocks. Weights and numbers are those of v1.4.
 - **v1.4:** reads clocks: `read.py --clock`, `reader/clock_reader.py`, the clock head
   (`weights/clock_polar.safetensors`, on MLX and PyTorch) and `evaluation/eval_clock_reader.py`; the
   711-question score counts the clocks (287, from 232); `answers/` holds the time for every clock
@@ -356,7 +359,7 @@ this repository"). The write-up is [`docs/story.md`](docs/story.md).
 - **Base model:** [SmolVLM-256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) (Apache-2.0), downloaded
   on first use, not included.
 - **Write-up and charts** (`docs/`) **and our answers** (`answers/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-  **Figures with photos** (`docs/figures/examples*.jpg`, `labeling-page.png`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
+  **Figures with photos** (`docs/figures/examples*.jpg`, `clocks-examples.jpg`, `labeling-page.png`): [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/),
   as some of the photos are; the author and licence of each photo are printed under it. Only MeasureBench
   photos under a free licence are shown: most of its real photos are video frames, which we do not reproduce.
 - **Fonts:** the figures use [Inter](https://github.com/rsms/inter) (SIL Open Font License) and DejaVu Sans;

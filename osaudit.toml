@@ -134,7 +134,7 @@ occurrence = 1
 value = "2.2%"
 reason = "the first step of Figure 1 (a reader trained on one drawn gauge), HISTORY.md 23.11, not in a results file"
 file = "docs/story.md"
-line = 477
+line = 487
 occurrence = 1
 
 [[numbers.allow]]
@@ -274,21 +274,21 @@ occurrence = 1
 value = "0.1"
 reason = "the blind agreement check of the dataset, FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 493
+line = 503
 occurrence = 1
 
 [[numbers.allow]]
 value = "4.5"
 reason = "the blind agreement check of the dataset, FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 493
+line = 503
 occurrence = 1
 
 [[numbers.allow]]
 value = "33"
 reason = "32.5 s per photo rounded (runs/2026-11-28_torch-measurebench-40, four threads of an M1 Pro)"
 file = "docs/story.md"
-line = 519
+line = 529
 occurrence = 1
 
 [[numbers.allow]]
@@ -323,14 +323,14 @@ occurrence = 1
 value = "23"
 reason = "the number of references added in v1.2.4"
 file = "README.md"
-line = 323
+line = 326
 occurrence = 1
 
 [[numbers.allow]]
 value = "78%"
 reason = "the older three-read build's number that v1.3 corrects (FINDINGS #71)"
 file = "README.md"
-line = 316
+line = 319
 occurrence = 1
 
 [[numbers.allow]]
@@ -379,28 +379,28 @@ occurrence = 1
 value = "18.54%"
 reason = "TickTockVQA (Choi et al. 2026, arXiv:2603.08011): its results on the whole test split within two minutes"
 file = "docs/story.md"
-line = 396
+line = 398
 occurrence = 1
 
 [[numbers.allow]]
 value = "1.05%"
 reason = "TickTockVQA (Choi et al. 2026, arXiv:2603.08011): its results on the whole test split within two minutes"
 file = "docs/story.md"
-line = 396
+line = 398
 occurrence = 1
 
 [[numbers.allow]]
 value = "6.04%"
 reason = "TickTockVQA (Choi et al. 2026, arXiv:2603.08011): its results on the whole test split within two minutes"
 file = "docs/story.md"
-line = 396
+line = 398
 occurrence = 1
 
 [[numbers.allow]]
 value = "46.22%"
 reason = "TickTockVQA (Choi et al. 2026, arXiv:2603.08011): its results on the whole test split within two minutes"
 file = "docs/story.md"
-line = 397
+line = 399
 occurrence = 1
 
 [[numbers.allow]]
@@ -649,122 +649,129 @@ line = 294
 occurrence = 1
 
 [[numbers.allow]]
+value = "5.4"
+reason = "a section number"
+file = "README.md"
+line = 301
+occurrence = 1
+
+[[numbers.allow]]
 value = "1983"
 reason = "a year"
 file = "README.md"
-line = 321
+line = 324
 occurrence = 1
 
 [[numbers.allow]]
 value = "2026"
 reason = "a year"
 file = "README.md"
-line = 321
+line = 324
 occurrence = 1
 
 [[numbers.allow]]
 value = "2020"
 reason = "a year"
 file = "README.md"
-line = 327
+line = 330
 occurrence = 1
 
 [[numbers.allow]]
 value = "2024"
 reason = "a year"
 file = "README.md"
-line = 327
+line = 330
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 350
+line = 353
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 352
+line = 355
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
-reason = "a name or version, not a measurement"
-file = "README.md"
-line = 356
-occurrence = 1
-
-[[numbers.allow]]
-value = "4.0"
-reason = "a name or version, not a measurement"
-file = "README.md"
-line = 358
-occurrence = 1
-
-[[numbers.allow]]
-value = "4.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
 line = 359
 occurrence = 1
 
 [[numbers.allow]]
+value = "4.0"
+reason = "a name or version, not a measurement"
+file = "README.md"
+line = 361
+occurrence = 1
+
+[[numbers.allow]]
+value = "4.0"
+reason = "a name or version, not a measurement"
+file = "README.md"
+line = 362
+occurrence = 1
+
+[[numbers.allow]]
 value = "2.5"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 364
+line = 367
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 370
+line = 373
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 371
+line = 374
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 372
+line = 375
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 372
+line = 375
 occurrence = 2
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 373
+line = 376
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 373
+line = 376
 occurrence = 2
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 373
+line = 376
 occurrence = 3
 
 [[numbers.allow]]
@@ -2164,56 +2171,35 @@ occurrence = 1
 value = "2.5"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 386
+line = 388
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 388
+line = 390
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.3"
 reason = "a section number"
 file = "docs/story.md"
-line = 388
+line = 390
 occurrence = 1
 
 [[numbers.allow]]
 value = "3.1"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 388
+line = 390
 occurrence = 1
 
 [[numbers.allow]]
 value = "5.4"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 388
-occurrence = 1
-
-[[numbers.allow]]
-value = "2.5"
-reason = "a name or version, not a measurement"
-file = "docs/story.md"
-line = 410
-occurrence = 1
-
-[[numbers.allow]]
-value = "6.1"
-reason = "a section number"
-file = "docs/story.md"
-line = 410
-occurrence = 1
-
-[[numbers.allow]]
-value = "2.5"
-reason = "a name or version, not a measurement"
-file = "docs/story.md"
-line = 418
+line = 390
 occurrence = 1
 
 [[numbers.allow]]
@@ -2224,147 +2210,112 @@ line = 420
 occurrence = 1
 
 [[numbers.allow]]
+value = "6.1"
+reason = "a section number"
+file = "docs/story.md"
+line = 420
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.5"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 428
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.5"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 430
+occurrence = 1
+
+[[numbers.allow]]
 value = "6.2"
 reason = "a section number"
 file = "docs/story.md"
-line = 422
+line = 432
 occurrence = 1
 
 [[numbers.allow]]
 value = "191"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 424
+line = 434
 occurrence = 1
 
 [[numbers.allow]]
 value = "68"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 425
+line = 435
 occurrence = 1
 
 [[numbers.allow]]
 value = "37"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 426
+line = 436
 occurrence = 1
 
 [[numbers.allow]]
 value = "1%"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 427
+line = 437
 occurrence = 1
 
 [[numbers.allow]]
 value = "20%"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 427
+line = 437
 occurrence = 1
 
 [[numbers.allow]]
 value = "3%"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 427
+line = 437
 occurrence = 1
 
 [[numbers.allow]]
 value = "6.3"
 reason = "a section number"
 file = "docs/story.md"
-line = 430
+line = 440
 occurrence = 1
 
 [[numbers.allow]]
 value = "1%"
 reason = "the threshold of a metric (within this share of the scale), not a measurement"
 file = "docs/story.md"
-line = 440
+line = 450
 occurrence = 1
 
 [[numbers.allow]]
 value = "2%"
 reason = "the threshold of a metric (within this share of the scale), not a measurement"
 file = "docs/story.md"
-line = 441
+line = 451
 occurrence = 1
 
 [[numbers.allow]]
 value = "6.4"
 reason = "a section number"
 file = "docs/story.md"
-line = 448
+line = 458
 occurrence = 1
 
 [[numbers.allow]]
 value = "12,000"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 450
+line = 460
 occurrence = 1
 
 [[numbers.allow]]
 value = "202"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 450
-occurrence = 1
-
-[[numbers.allow]]
-value = "1%"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 452
-occurrence = 1
-
-[[numbers.allow]]
-value = "3%"
-reason = "the threshold of a metric (within this share of the scale), not a measurement"
-file = "docs/story.md"
-line = 452
-occurrence = 1
-
-[[numbers.allow]]
-value = "169"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 454
-occurrence = 1
-
-[[numbers.allow]]
-value = "12.6%"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 455
-occurrence = 1
-
-[[numbers.allow]]
-value = "15.9%"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 455
-occurrence = 1
-
-[[numbers.allow]]
-value = "280"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 456
-occurrence = 1
-
-[[numbers.allow]]
-value = "239"
-reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
-file = "docs/story.md"
-line = 457
-occurrence = 1
-
-[[numbers.allow]]
-value = "73"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
 line = 460
@@ -2372,91 +2323,140 @@ occurrence = 1
 
 [[numbers.allow]]
 value = "1%"
-reason = "the threshold of a metric (within this share of the scale), not a measurement"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 461
+line = 462
 occurrence = 1
 
 [[numbers.allow]]
-value = "2.5%"
+value = "3%"
+reason = "the threshold of a metric (within this share of the scale), not a measurement"
+file = "docs/story.md"
+line = 462
+occurrence = 1
+
+[[numbers.allow]]
+value = "169"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
+file = "docs/story.md"
+line = 464
+occurrence = 1
+
+[[numbers.allow]]
+value = "12.6%"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
 line = 465
 occurrence = 1
 
 [[numbers.allow]]
-value = "5.4"
-reason = "a section number"
+value = "15.9%"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
 line = 465
 occurrence = 1
 
 [[numbers.allow]]
-value = "1,200"
+value = "280"
 reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
 line = 466
 occurrence = 1
 
 [[numbers.allow]]
-value = "4.0"
-reason = "a name or version, not a measurement"
+value = "239"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 474
+line = 467
 occurrence = 1
 
 [[numbers.allow]]
-value = "4.0"
-reason = "a name or version, not a measurement"
+value = "73"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 474
-occurrence = 2
-
-[[numbers.allow]]
-value = "2.0"
-reason = "a name or version, not a measurement"
-file = "docs/story.md"
-line = 482
+line = 470
 occurrence = 1
 
 [[numbers.allow]]
-value = "1.7"
+value = "1%"
 reason = "the threshold of a metric (within this share of the scale), not a measurement"
 file = "docs/story.md"
-line = 485
+line = 471
 occurrence = 1
 
 [[numbers.allow]]
-value = "3.6"
-reason = "the threshold of a metric (within this share of the scale), not a measurement"
+value = "2.5%"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
 file = "docs/story.md"
-line = 485
-occurrence = 1
-
-[[numbers.allow]]
-value = "4.0"
-reason = "a name or version, not a measurement"
-file = "docs/story.md"
-line = 496
-occurrence = 1
-
-[[numbers.allow]]
-value = "2.5"
-reason = "a name or version, not a measurement"
-file = "docs/story.md"
-line = 502
+line = 475
 occurrence = 1
 
 [[numbers.allow]]
 value = "5.4"
 reason = "a section number"
 file = "docs/story.md"
-line = 524
+line = 475
 occurrence = 1
+
+[[numbers.allow]]
+value = "1,200"
+reason = "from a run before the release build, recorded in HISTORY.md / FINDINGS.md, not in a results file"
+file = "docs/story.md"
+line = 476
+occurrence = 1
+
+[[numbers.allow]]
+value = "4.0"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 484
+occurrence = 1
+
+[[numbers.allow]]
+value = "4.0"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 484
+occurrence = 2
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 492
+occurrence = 1
+
+[[numbers.allow]]
+value = "1.7"
+reason = "the threshold of a metric (within this share of the scale), not a measurement"
+file = "docs/story.md"
+line = 495
+occurrence = 1
+
+[[numbers.allow]]
+value = "3.6"
+reason = "the threshold of a metric (within this share of the scale), not a measurement"
+file = "docs/story.md"
+line = 495
+occurrence = 1
+
+[[numbers.allow]]
+value = "4.0"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 506
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.5"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 512
+occurrence = 1
+
+[[numbers.allow]]
+value = "5.4"
+reason = "a section number"
 file = "docs/story.md"
 line = 534
 occurrence = 1
@@ -2465,41 +2465,48 @@ occurrence = 1
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 543
+line = 544
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 545
+line = 553
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.0"
+reason = "a name or version, not a measurement"
+file = "docs/story.md"
+line = 555
 occurrence = 1
 
 [[numbers.allow]]
 value = "4.0"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 545
+line = 555
 occurrence = 1
 
 [[numbers.allow]]
 value = "4.0"
 reason = "a name or version, not a measurement"
 file = "docs/story.md"
-line = 546
+line = 556
 occurrence = 1
 
 [[numbers.allow]]
 value = "2026"
 reason = "a year"
 file = "docs/story.md"
-line = 553
+line = 563
 occurrence = 1
 
 [[numbers.allow]]
 value = "23"
 reason = "bibliographic detail"
 file = "docs/story.md"
-line = 553
+line = 563
 occurrence = 1
 # --- end of generated entries ---
