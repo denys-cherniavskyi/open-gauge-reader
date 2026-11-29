@@ -294,7 +294,7 @@ questions, in three categories:
 
 With the clocks of v1.4 (§5.4) the last row becomes 287 (40.4%), ahead of Gemini 2.5 Pro.
 
-![Figure 5. The same MeasureBench questions for all three systems, scored with the benchmark's rule.](figures/same-questions.png)
+![Figure 5. The same MeasureBench questions for all three systems, scored with the benchmark's rule; the 711 before the clocks (v1.3) and with them (v1.4).](figures/same-questions.png)
 
 On the 546 real single-needle photos the reader is right where Gemini 2.5 Pro is wrong on 141 photos, and
 the other way round on 88 (paired sign test, p < 0.001). On the synthetic split the gap is wider: 121
@@ -337,9 +337,9 @@ The clean check by kind: wind gauges 29 of 30, ammeters 41 of 60, pressure gauge
 60, voltmeters 11 of 30, hygrometers 0 of 30: that generator draws a humidity and a temperature scale on
 one dial, and the reader mixes them.
 
-Against more models on the 711 dial questions, from the MeasureBench and TriSCA papers:
+Against more models on the 711 dial questions, from the MeasureBench and TriSCA papers and the MeasureBench page (§2.3):
 
-![Figure 7. MeasureBench, 711 dial questions: this reader next to the models reported in the MeasureBench and TriSCA papers.](figures/rivals-measurebench.png)
+![Figure 7. MeasureBench, 711 dial questions: this reader before the clocks (v1.3) and with them (v1.4), next to the models reported in the MeasureBench and TriSCA papers and on the MeasureBench page.](figures/rivals-measurebench.png)
 
 **Other sets.** Drawn gauges: 90.7% within 2%, 96.7% within 5%. RPM-10K, first 600: 16.2% within 1%,
 27.0% within 2%, 41.7% within 5%.

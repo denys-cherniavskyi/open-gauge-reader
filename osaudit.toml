@@ -323,14 +323,14 @@ occurrence = 1
 value = "23"
 reason = "the number of references added in v1.2.4"
 file = "README.md"
-line = 325
+line = 323
 occurrence = 1
 
 [[numbers.allow]]
 value = "78%"
 reason = "the older three-read build's number that v1.3 corrects (FINDINGS #71)"
 file = "README.md"
-line = 318
+line = 316
 occurrence = 1
 
 [[numbers.allow]]
@@ -596,84 +596,91 @@ occurrence = 1
 value = "2021"
 reason = "a year"
 file = "README.md"
-line = 282
+line = 280
 occurrence = 1
 
 [[numbers.allow]]
 value = "2024"
 reason = "a year"
 file = "README.md"
-line = 283
+line = 281
 occurrence = 1
 
 [[numbers.allow]]
 value = "2020"
 reason = "a year"
 file = "README.md"
-line = 286
+line = 284
 occurrence = 1
 
 [[numbers.allow]]
 value = "2020"
 reason = "a year"
 file = "README.md"
-line = 287
+line = 285
 occurrence = 1
 
 [[numbers.allow]]
 value = "4.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 291
+line = 289
 occurrence = 1
 
 [[numbers.allow]]
 value = "4.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 291
+line = 289
 occurrence = 2
 
 [[numbers.allow]]
 value = "2022"
 reason = "a year"
 file = "README.md"
-line = 294
+line = 292
 occurrence = 1
 
 [[numbers.allow]]
 value = "2026"
 reason = "a year"
 file = "README.md"
-line = 296
+line = 294
 occurrence = 1
 
 [[numbers.allow]]
 value = "1983"
 reason = "a year"
 file = "README.md"
-line = 323
+line = 321
 occurrence = 1
 
 [[numbers.allow]]
 value = "2026"
 reason = "a year"
 file = "README.md"
-line = 323
+line = 321
 occurrence = 1
 
 [[numbers.allow]]
 value = "2020"
 reason = "a year"
 file = "README.md"
-line = 329
+line = 327
 occurrence = 1
 
 [[numbers.allow]]
 value = "2024"
 reason = "a year"
 file = "README.md"
-line = 329
+line = 327
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.0"
+reason = "a name or version, not a measurement"
+file = "README.md"
+line = 350
 occurrence = 1
 
 [[numbers.allow]]
@@ -687,11 +694,11 @@ occurrence = 1
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 354
+line = 356
 occurrence = 1
 
 [[numbers.allow]]
-value = "2.0"
+value = "4.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
 line = 358
@@ -701,21 +708,28 @@ occurrence = 1
 value = "4.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 360
-occurrence = 1
-
-[[numbers.allow]]
-value = "4.0"
-reason = "a name or version, not a measurement"
-file = "README.md"
-line = 361
+line = 359
 occurrence = 1
 
 [[numbers.allow]]
 value = "2.5"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 366
+line = 364
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.0"
+reason = "a name or version, not a measurement"
+file = "README.md"
+line = 370
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.0"
+reason = "a name or version, not a measurement"
+file = "README.md"
+line = 371
 occurrence = 1
 
 [[numbers.allow]]
@@ -729,6 +743,13 @@ occurrence = 1
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
+line = 372
+occurrence = 2
+
+[[numbers.allow]]
+value = "2.0"
+reason = "a name or version, not a measurement"
+file = "README.md"
 line = 373
 occurrence = 1
 
@@ -736,35 +757,14 @@ occurrence = 1
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 374
-occurrence = 1
-
-[[numbers.allow]]
-value = "2.0"
-reason = "a name or version, not a measurement"
-file = "README.md"
-line = 374
+line = 373
 occurrence = 2
 
 [[numbers.allow]]
 value = "2.0"
 reason = "a name or version, not a measurement"
 file = "README.md"
-line = 375
-occurrence = 1
-
-[[numbers.allow]]
-value = "2.0"
-reason = "a name or version, not a measurement"
-file = "README.md"
-line = 375
-occurrence = 2
-
-[[numbers.allow]]
-value = "2.0"
-reason = "a name or version, not a measurement"
-file = "README.md"
-line = 375
+line = 373
 occurrence = 3
 
 [[numbers.allow]]
@@ -2081,6 +2081,13 @@ value = "5.4"
 reason = "a section number"
 file = "docs/story.md"
 line = 328
+occurrence = 1
+
+[[numbers.allow]]
+value = "2.3"
+reason = "a section number"
+file = "docs/story.md"
+line = 340
 occurrence = 1
 
 [[numbers.allow]]

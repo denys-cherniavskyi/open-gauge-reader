@@ -262,11 +262,9 @@ Every head's training command, its data, and how close a retrained head gets to 
 
 ## Roadmap
 
-This repository grows in tagged versions; earlier tags stay available.
+This repository grows in tagged versions; earlier tags stay available. What is done is under
+[Versions](#versions); this is what comes next.
 
-- **v1.3:** runs without a Mac, the 711-question score with the unit rerun from here, our answer to
-  every MeasureBench question, tests and CI, every number of the write-up traced.
-- **v1.4 (this): clocks.** 118 of MeasureBench's 711 dial questions are clocks.
 - **v1.5: the main needle and two scales,** with more hand-labelled photos in the dataset.
 - **v1.6: linear scales.**
 - **v2.0: one model, no code.** A student (SmolVLM-256M) learns "photo and question in, answer out" from
