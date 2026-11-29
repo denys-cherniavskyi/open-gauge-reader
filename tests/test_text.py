@@ -72,3 +72,17 @@ def test_every_pinned_dependency_is_named_with_its_licence():
     assert not unknown, f"add these to PACKAGES and to the README's licences: {sorted(unknown)}"
     missing = [PACKAGES[p] for p in pinned() if PACKAGES[p] not in licences]
     assert not missing, f"not in the README's licences: {missing}"
+
+
+def test_every_table_starts_with_a_header_row():
+    """A row cut off from its table by a blank line renders as text: each block of | rows needs its |---| line."""
+    bad = []
+    for path in sorted(ROOT.rglob("*.md")):
+        if any(part.startswith(".") or part in ("data", "runs") for part in path.relative_to(ROOT).parts):
+            continue
+        lines = path.read_text().splitlines()
+        for i, line in enumerate(lines):
+            if line.startswith("|") and (i == 0 or not lines[i - 1].startswith("|")):
+                if i + 1 >= len(lines) or not re.match(r"^\|\s*:?-{3,}", lines[i + 1]):
+                    bad.append(f"{path.relative_to(ROOT)}:{i + 1}")
+    assert not bad, f"table rows without a header: {bad}"

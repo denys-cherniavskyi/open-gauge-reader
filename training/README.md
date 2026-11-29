@@ -42,7 +42,6 @@ These are the steps `train_all.sh` runs, with the same commands (it adds `--out 
 | 1a | drawn gauges, [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) (about 2.3 GB) | `hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_Reading`, then `python training/prepare.py` (writes `data/sft/`) and `python training/prepare.py --crop --out data/sft-crop` |
 | 1b | generated dials, four batches (`../generator/README.md`) | `python generator/synth_dials.py` with `--out data/synth --count 3000 --seed 0`, then `--out data/synth --count 1200 --seed 1 --panel-share 0.85 --append`; `--out data/synth2 --count 1200 --seed 2 --panel-share 0.3 --second-needle-share 0.5`; `--out data/synth3 --count 3000 --seed 3 --panel-share 0.3 --second-needle-share 0.3` |
 | 1c | photos labelled by hand, [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints) (about 100 MB) | `hf download denys-cherniavskyi/open-gauge-keypoints --repo-type dataset --local-dir data/open-gauge-keypoints`, then `python training/dataset_to_labeling.py` (writes `data/labeling/`, the format the trainers read) |
-
 | 1d | generated clocks (`../generator/README.md`) | `python generator/synth_clocks.py --profile v2 --out data/clocks-v2 --count 6000` |
 
 `prepare.py` also fixes the 101 test rows of Meter_Reading that point to the wrong image.
