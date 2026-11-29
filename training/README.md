@@ -43,6 +43,8 @@ These are the steps `train_all.sh` runs, with the same commands (it adds `--out 
 | 1b | generated dials, four batches (`../generator/README.md`) | `python generator/synth_dials.py` with `--out data/synth --count 3000 --seed 0`, then `--out data/synth --count 1200 --seed 1 --panel-share 0.85 --append`; `--out data/synth2 --count 1200 --seed 2 --panel-share 0.3 --second-needle-share 0.5`; `--out data/synth3 --count 3000 --seed 3 --panel-share 0.3 --second-needle-share 0.3` |
 | 1c | photos labelled by hand, [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints) (about 100 MB) | `hf download denys-cherniavskyi/open-gauge-keypoints --repo-type dataset --local-dir data/open-gauge-keypoints`, then `python training/dataset_to_labeling.py` (writes `data/labeling/`, the format the trainers read) |
 
+| 1d | generated clocks (`../generator/README.md`) | `python generator/synth_clocks.py --profile v2 --out data/clocks-v2 --count 6000` |
+
 `prepare.py` also fixes the 101 test rows of Meter_Reading that point to the wrong image.
 
 ### 2. Heads on drawn and generated dials
@@ -66,6 +68,7 @@ The 7-point head is the release's; its 4-point head is only the starting point o
 | 3b | (no head) read the open photos | `read_folder.py --dial <2a> --points4 <2b> --points7 <2b> --numbers <2c>` | the photos of 1c, read with the heads of step 2; keeps everything the reader found |
 | 3c | number reader (`reader.safetensors`) | `build_reader_windows.py --runs open=<3b>`, then `train_reader.py --real <those windows> --aug 0.5 --epochs 40` | generated numbers + windows of the photos where text recognition found a believable row of scale numbers (evenly spaced, a round step) |
 | 3d | tachometer (`tachometer.json`) | `kind_head.py --open-run <3b>` (with `--mb-run <a MeasureBench run>` it also checks itself there) | the photos of 3b, weak labels from their titles and instrument kinds |
+| 3e | clock head (`clock_polar.safetensors`) | `train_clock_polar.py --data data/clocks-v2 --train 4800 --valid 600 --epochs 40 --dataset data/open-gauge-keypoints --real-valid 30 --real-repeat 4` | 4,800 generated clocks + the dataset's clocks (v1.1): 124 OpenImages clocks (30 more held out) and 143 Commons clocks, each four times; the best epoch on 600 generated clocks |
 
 ### 4. Router (`router/router.json`)
 
@@ -103,6 +106,9 @@ The commands are the ones that made them. Five things differ:
 - **The router** was fitted on runs with the first heads, trained on Meter_Reading alone
   (`reader/find_dial_center.py`, `reader/keypoints.py`); `train_all.sh` uses the heads of step 2,
   which did not see those frames either.
+- **The clock head** learnt from exactly the photos and labels of the dataset's `clocks.jsonl`; its 30 held-out
+  OpenImages clocks are measured here without the time (the dataset gives none for them; the released head's log
+  measured them with the time of Yang et al.'s list). The generated clocks come out the same with the same fonts.
 - **Random starts:** the trainers draw random initial weights, so two runs differ a little.
 
 So expect heads close to the released ones, not the same files. The whole chain has been run in its quick

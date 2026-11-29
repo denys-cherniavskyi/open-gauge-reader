@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Open Gauge Reader"
+abstract: "Reads analog dial gauges from photos with a frozen 93M-parameter vision encoder, small heads, open text recognition and geometry."
+authors:
+  - given-names: Denys
+    family-names: Cherniavskyi
+license: Apache-2.0
+repository-code: "https://github.com/denys-cherniavskyi/open-gauge-reader"
+url: "https://huggingface.co/spaces/denys-cherniavskyi/open-gauge-reader"
+doi: 10.5281/zenodo.24629541
+keywords:
+  - analog gauge reading
+  - computer vision
+  - keypoints
+  - text recognition

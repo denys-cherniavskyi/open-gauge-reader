@@ -1,6 +1,6 @@
 """Value and unit on MeasureBench's real photos, scored by the benchmark's rule (the value inside the
 interval and the unit among the accepted ones): over the 546 single-needle dials and over all 711 dial
-questions (its Dial column; clocks, which the reader does not read, count as wrong). From the saved
+questions (its Dial column; clocks count as wrong unless --clocks gives the clock reader's answers). From the saved
 answers of eval_measurebench.py (546) and read_kind.py (compasses and meters); the unit by
 units.UnitPicker, with the instrument the question names, as the models compared also see it:
 - a tachometer the question names whose printed numbers stop at 12 reads in thousands;
@@ -8,7 +8,8 @@ units.UnitPicker, with the instrument the question names, as the models compared
 - the picture's kinds (kinds.json) are used on the 546 single-needle photos only, as in the measured run.
 Writes summary.json and per_question.jsonl (each question's value, unit, where the unit came from, right).
 
-usage: eval_units.py --real results/measurebench-real --others results/measurebench [--weights weights/units] --out results/units
+usage: eval_units.py --real results/measurebench-real --others results/measurebench [--clocks results/measurebench-clocks]
+                     [--weights weights/units] --out results/units
        (--others is the prefix of the read_kind.py folders: results/measurebench-compass, ...)
 """
 
@@ -44,10 +45,26 @@ def rounded_to_step(v: float, nums: list[float]) -> float:
     return round(round(v / (step / 10)) * (step / 10), 6)
 
 
+def clock_rows(folder) -> list[dict]:
+    """The clock questions with the clock reader's time, right by the benchmark's rule for times (no unit)."""
+    if not folder:
+        return []
+    from clock_scores import clock_questions
+    from compare_vlms import score
+    qs = {q["question_id"]: q for q in clock_questions()}
+    rows = []
+    for line in (Path(folder) / "answers.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        rows.append({"id": r["id"], "set": "clock", "question_kind": "clock", "value": r.get("time"), "unit": None,
+                     "unit_from": "clock reader", "right": bool(score(r.get("time") or "", qs[r["id"]])["all"])})
+    return rows
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--real", required=True, help="eval_measurebench.py output folder (the 546 single-needle photos)")
     ap.add_argument("--others", help="prefix of the read_kind.py output folders")
+    ap.add_argument("--clocks", help="eval_clock_reader.py output folder: the clock questions answered with a time (v1.4)")
     ap.add_argument("--weights", default=str(ROOT / "weights" / "units"))
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -101,6 +118,7 @@ def main() -> None:
             per.append({"id": r["id"], "set": kind, "question_kind": qkind.get(r["id"]), "value": r["value"], "unit": u,
                         "unit_from": how, "right": bool(right)})
 
+    per += clock_rows(args.clocks)
     right546 = sum(p["right"] for p in per if p["set"] == "546")
     right711 = sum(p["right"] for p in per)
     summary = {"546 single-needle, value and unit": right546, "546 questions": len(rows),

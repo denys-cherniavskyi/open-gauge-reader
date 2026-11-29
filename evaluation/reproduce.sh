@@ -31,9 +31,11 @@ echo "== MeasureBench, the other dial kinds of the 711: compasses and meters"
 for k in compass gas_meter electricity_meter flow_meter water_meter; do
   $PY evaluation/read_kind.py --kind $k $F --limit "$LIMIT" --out $R/measurebench-$k
 done
+echo "== MeasureBench, the 118 clocks: the time (v1.4)"
+$PY evaluation/eval_clock_reader.py --weights $W --limit "$LIMIT" --out $R/measurebench-clocks
 echo "== value and unit, on the 546 and on all 711 dial questions"
 U=$W/units; [ -d "$U" ] || U=weights/units  # heads you trained come without a unit head: the released one
-$PY evaluation/eval_units.py --real $R/measurebench-real --others $R/measurebench --weights $U --out $R/units
+$PY evaluation/eval_units.py --real $R/measurebench-real --others $R/measurebench --clocks $R/measurebench-clocks --weights $U --out $R/units
 OURS711=$($PY -c "import json, sys; print(json.load(open(sys.argv[1]))['711 dial, value and unit'])" $R/units/summary.json)
 echo "== the same questions as Gemini 2.5 Pro and GPT-5"
 $PY evaluation/compare_vlms.py --real $R/measurebench-real --synth $R/measurebench-synthetic --ours-711 "$OURS711" --out $R/compare

@@ -1,6 +1,7 @@
 """Read analog dial gauges from photos: the value, the scale numbers it was read between, a confidence.
 
 usage: python read.py photo.jpg [photo2.jpg ...] [--votes 5]
+       python read.py --clock clock.jpg   (an analog clock: the time, reader/clock_reader.py)
        GAUGE_WEIGHTS=runs/train/weights python read.py photo.jpg   (your own heads)
 
 One JSON line per photo. The settings are those of the build measured in the README (V5R):
@@ -72,7 +73,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("photos", nargs="+")
     ap.add_argument("--votes", type=int, default=5, choices=range(1, 10), help="reads per photo (1 is about 5x faster)")
+    ap.add_argument("--clock", action="store_true", help="the photos are of analog clocks: print the time")
     args = ap.parse_args()
+    if args.clock:
+        from clock_reader import ClockReader
+        clocks = ClockReader(dial=W / "dial.safetensors", head=W / "clock_polar.safetensors")
+        for photo in args.photos:
+            print(json.dumps({"photo": str(photo), **clocks.read(photo)}), flush=True)
+        return
     reader = build(args.votes)
     for photo in args.photos:
         print(json.dumps(answer(reader, photo)), flush=True)

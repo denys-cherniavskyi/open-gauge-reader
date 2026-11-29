@@ -15,10 +15,10 @@ export GAUGE_OCR_PYTHON=${GAUGE_OCR_PYTHON:-$PWD/.venv-ocr/bin/python}
 WORKERS=${WORKERS:-6}
 QUICK=${QUICK:-0}
 if [ "$QUICK" = 1 ]; then
-  OUT=${OUT:-runs/train-quick}; LIM="--limit 8"; READ_LIM="--limit 40"
+  OUT=${OUT:-runs/train-quick}; LIM="--limit 8"; READ_LIM="--limit 40"; CLOCK_LIM="--train 32 --valid 16"
   ep() { echo 1; }
 else
-  OUT=${OUT:-runs/train}; LIM=""; READ_LIM=""
+  OUT=${OUT:-runs/train}; LIM=""; READ_LIM=""; CLOCK_LIM="--train 4800 --valid 600"
   ep() { echo "$1"; }
 fi
 step() { echo; echo "== $1 ($(date '+%H:%M:%S'))"; }
@@ -39,6 +39,9 @@ grep -qs '"s_1_' data/synth/train.jsonl || $G --out data/synth --count 1200 --se
 step "1c. photos labelled by hand: Open Analog Gauge Keypoints"
 [ -d data/open-gauge-keypoints ] || $HF download denys-cherniavskyi/open-gauge-keypoints --repo-type dataset --local-dir data/open-gauge-keypoints
 [ -f data/labeling/labels.json ] || $PY training/dataset_to_labeling.py
+
+step "1d. generated clocks (generator/README.md)"
+[ -f data/clocks-v2/train.jsonl ] || $PY generator/synth_clocks.py --profile v2 --out data/clocks-v2 --count 6000 --workers $WORKERS
 
 # ---- 2. heads on drawn and generated dials ----
 step "2a. dial head"
@@ -64,6 +67,9 @@ step "3c. number reader: generated numbers + windows of those photos"
 step "3d. tachometer head (MeasureBench only checks it, if results/measurebench-real exists)"
 MB=""; [ -f results/measurebench-real/answers.jsonl ] && MB="--mb-run results/measurebench-real"
 [ -f $OUT/tachometer/tachometer.json ] || $PY training/kind_head.py --open-run $OUT/open-read $MB --out $OUT/tachometer
+step "3e. clock head: generated clocks and the dataset's clocks"
+[ -f $OUT/clock/clock_polar.safetensors ] || $PY training/train_clock_polar.py --data data/clocks-v2 $CLOCK_LIM --epochs "$(ep 40)" \
+  --dataset data/open-gauge-keypoints --real-valid 30 --real-repeat 4 --out $OUT/clock
 
 # ---- 4. router: the self-checks on drawn frames no head learnt from ----
 step "4. router"
@@ -77,7 +83,7 @@ step "5. weights folder"
 W=$OUT/weights
 mkdir -p $W/router
 cp $OUT/dial/dial.safetensors $OUT/points/points7.safetensors $OUT/numbers/numbers.safetensors $OUT/numbers/needle.safetensors \
-   $OUT/tipwin/tipwin.safetensors $OUT/reader/reader.safetensors $OUT/tachometer/tachometer.json $W/
+   $OUT/tipwin/tipwin.safetensors $OUT/reader/reader.safetensors $OUT/tachometer/tachometer.json $OUT/clock/clock_polar.safetensors $W/
 cp $OUT/points4-hand/points4.safetensors $W/points4.safetensors
 cp $OUT/router/router.json $W/router/router.json
 echo "done -> $W"

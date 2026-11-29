@@ -2,7 +2,7 @@
 
 Denys Cherniavskyi · November 2026
 
-TL;DR: A frozen 93M-parameter encoder with tiny heads, open OCR and geometry reads more analog gauges right than Gemini 2.5 Pro on the same MeasureBench photos (45% vs 35% on real single-needle dials, 56% vs 26% on unseen synthetic ones), runs on a laptop and needs no per-gauge setup. Code, weights and 758 labelled real photos are open.
+TL;DR: A frozen 93M-parameter encoder with tiny heads, open OCR and geometry reads more analog gauges right than Gemini 2.5 Pro on the same MeasureBench photos (45% vs 35% on real single-needle dials, 56% vs 26% on unseen synthetic ones), runs on a laptop and needs no per-gauge setup. v1.4 adds clocks: 55 of 118 MeasureBench clocks against Gemini 2.5 Pro's 24, and 40.4% of all 711 dial questions against its 31.5%. Code, weights and 758 labelled gauge photos and 297 clocks are open.
 
 ## Abstract
 
@@ -14,12 +14,14 @@ interpolating works. Moving from one drawn gauge to real photos dropped accuracy
 MeasureBench's 546 single-needle real dials; seventeen measured steps bring it to 45.1%. On exactly the
 same questions, scored with the benchmark's rule, Gemini 2.5 Pro reads 35.3% and GPT-5 20.9%; on 330
 single-needle dials of the synthetic split, never used while building the reader, it reads 56.4% against
-26.4% and 17.0%. On all 711 dial questions, with the unit, it is on par with Gemini 2.5 Pro (32.6% vs
-31.5%) and above a 4B vision-language model fine-tuned for measurement (28.5%). Reading each photo five times with
+26.4% and 17.0%. One more head on the same encoder reads clocks (v1.4): the hands as peaks over directions
+around the centre, the dial turned upright by its numerals. It reads 55 of MeasureBench's 118 real clocks
+(Gemini 2.5 Pro 24, GPT-5 12), and with it, on all 711 dial questions with the unit, the reader is ahead of
+Gemini 2.5 Pro (40.4% vs 31.5%, p < 0.001) and of a 4B vision-language model fine-tuned for measurement (28.5%). Reading each photo five times with
 slightly moved dial boxes is the most robust single gain we found, and the agreement of the reads
 is the best confidence signal (AUC 0.75 on the real photos). We release the code, the weights, the labelling page, and
 Open Analog Gauge Keypoints: 758 openly licensed real photos with needle keypoints, labelled by a
-person and by Claude.
+person and by Claude, and 297 clocks with their centre and hand tips.
 
 ![Figure 1. Share of MeasureBench's 546 single-needle real photos read right after each step.](figures/progress.png)
 
@@ -44,15 +46,16 @@ Our contributions:
    new is the combination and the test, §2.5): a frozen 93M encoder, heads of about 3 MB each, open text
    recognition and geometry. On the same MeasureBench questions it reads
    45.1% of real single-needle dials (Gemini 2.5 Pro 35.3%, GPT-5 20.9%) and 56.4% of synthetic ones
-   (26.4%, 17.0%); on all 711 dial questions with the unit it is on par with Gemini 2.5 Pro and above
-   TriSCA [9], a 4B VLM fine-tuned for measurement, and behind the newest closed models (§2.3). It runs locally, about 10 s per photo on an M1 Pro.
+   (26.4%, 17.0%); with the clock reader of §5.4, on all 711 dial questions with the unit it is ahead of
+   Gemini 2.5 Pro and TriSCA [9], a 4B VLM fine-tuned for measurement, and behind the newest closed models (§2.3). It runs locally, about 10 s per photo on an M1 Pro.
 2. **A measured path from 2.2% to 45.1%** on 546 real photos, with the gain of each step (Fig. 1, §5.2),
    and the steps that did not work (§6.4).
 3. **Repeated reads with the median** as a stabiliser and a confidence signal: five reads add 25 photos
    of 546 (221 → 246), and on the fifth of photos whose reads agree best, 74.3% are right (45.1% on
    average; §6.3).
 4. **Open Analog Gauge Keypoints**, 758 real photos under free licences with pivot, needle tip and dial
-   box and a recorded author, licence and source for every photo, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page.
+   box and a recorded author, licence and source for every photo, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page;
+   from v1.1 also 297 clocks.
 5. **Two fixes for others:** the `mlx-vlm` 0.7.11 trainer lets SmolVLM see the answer during training
    (§4.1; mlx-vlm 0.8.0 no longer does); 101 of 302 test rows of goodcoffee/Meter_Reading [13] point to the wrong image.
 
@@ -146,8 +149,8 @@ claim "a small model beats large VLMs" is partly taken: in MeterFL [39] a 30.6M 
 scale minimum and the division value as metadata of the gauge model and is tested on its own set.
 
 Other tests are not comparable with MeasureBench's interval accuracy: ScaleBench [41] is multiple choice
-(Gemini 2.5 Pro 42.6%, people 97.4%), and DialBench [2] trains and tests on the same gauge types. Clocks,
-which we leave out, remain hard for VLMs: 22.6% exact for the best model on 62 clocks [43], and fine-tuning
+(Gemini 2.5 Pro 42.6%, people 97.4%), and DialBench [2] trains and tests on the same gauge types. Clocks
+(§5.4) remain hard for VLMs: 22.6% exact for the best model on 62 clocks [43], and fine-tuning
 lifts Llama-3.2-11B from 1.4% to 46.2% [44]; Yang et al. [8] read real clocks without a VLM, from
 synthetic clocks and pseudo-labels.
 
@@ -287,17 +290,19 @@ questions, in three categories:
 |---|---|---|---|---|
 | real photos, single-needle dials (546) | value right | **246 (45.1%)** | 193 (35.3%) | 114 (20.9%) |
 | synthetic split, single-needle dials (330), never looked at while building | value right | **186 (56.4%)** | 87 (26.4%) | 56 (17.0%) |
-| real photos, all dial questions (711) | value and unit right | **232 (32.6%)** | 224 (31.5%) | 130 (18.3%) |
+| real photos, all dial questions (711), clocks counted wrong (v1.3) | value and unit right | **232 (32.6%)** | 224 (31.5%) | 130 (18.3%) |
+
+With the clocks of v1.4 (§5.4) the last row becomes 287 (40.4%), ahead of Gemini 2.5 Pro.
 
 ![Figure 5. The same MeasureBench questions for all three systems, scored with the benchmark's rule.](figures/same-questions.png)
 
 On the 546 real single-needle photos the reader is right where Gemini 2.5 Pro is wrong on 141 photos, and
 the other way round on 88 (paired sign test, p < 0.001). On the synthetic split the gap is wider: 121
-against 22. On all 711 dial questions with the unit, the reader is on par with Gemini 2.5 Pro, not above
+against 22. On all 711 dial questions with the unit, before the clocks, the reader was on par with Gemini 2.5 Pro, not above
 it: 8 questions apart (p = 0.65 in a paired test, next paragraph). The 711 score uses the instrument kind named in
 the question, as the models get it too; from the image alone an earlier build scored 213 against 229.
 
-**Both rules on both sets.** The main table gives each set under one rule. Here are all four
+**Both rules on both sets** (v1.3, the clocks counted wrong). The main table gives each set under one rule. Here are all four
 combinations, with the reader taking the instrument kind from the question on both sets (on the 546
 photos this adds 8 right values to the 246 read from the picture alone). The last two columns are a
 paired exact test against Gemini 2.5 Pro (McNemar: a two-sided binomial test on the questions only one
@@ -320,7 +325,7 @@ whichever two they are.
 Two caveats. The reader's rules were chosen while looking at its misses on the real photos, so the real
 numbers favour it; the synthetic split is the clean comparison. And the comparison is with the models
 the benchmark published answers for; newer large models are ahead on dials as well: 48.0%, 41.8% and
-39.5% on the 711 dial questions with the unit, against 32.6% here (§2.3).
+39.5% on the 711 dial questions with the unit, against 32.6% here before the clocks and 40.4% with them (§2.3, §5.4).
 
 By instrument kind (Fig. 6), the reader is ahead on pressure gauges (43% against 22%), ammeters, scales
 and blood pressure gauges, close on speedometers and thermometers, and far behind on fuel gauges: 0 of
@@ -347,6 +352,58 @@ in the full reader the gap is gone: the reader head and the one-row filter cover
 recogniser misses.
 
 **Speed.** About 10 s per photo with five reads on an M1 Pro, about 2 s with one.
+
+### 5.4 Clocks (v1.4)
+
+118 of the 711 dial questions are clocks, and 51 of them ask for the second. Up to v1.3 the reader did not
+read them and they counted as wrong; a first clock head failed (§6.4). The clock reader of v1.4 uses the
+same frozen encoder, the same dial head and the same open text recognition, with one more head of about
+3 MB:
+
+1. **Hands as directions.** On the dial cut-out the head marks the centre and the 12, 3, 6 and 9 marks, and
+   says for each of 360 directions around the centre whether a hand lies along it and how long it is. The
+   hands are the peaks over the directions: a single soft-argmax would average two or three hands into one.
+2. **Upright by the numerals.** On real photos clocks are turned in the frame, and the hands' angles read as
+   they are give the wrong time even when the hands are found. The text recognition reads the dial's
+   numerals; two that agree give the turn, four the tilt; with fewer, no correction is made.
+3. **A second, tighter cut-out** where the face the head found is small: the dial head, which learnt from
+   gauges, often takes the whole clock case with its pendulum.
+4. **The two strongest hands.** On real photos a third or fourth peak is more often a pendulum or an
+   ornament than a second hand, so the hour and minute come from the two strongest peaks and no second is
+   given.
+5. **Real clocks in training,** with the 12, 3, 6 and 9 marks: generated clocks (`generator/synth_clocks.py`)
+   and the clocks of the dataset (§7).
+6. **Three reads** with the dial box slightly moved; the time most reads agree on within a minute is kept.
+
+On the same questions as Gemini 2.5 Pro and GPT-5, scored with the benchmark's rule:
+
+| MeasureBench, real photos | rule | this reader | Gemini 2.5 Pro | GPT-5 |
+|---|---|---|---|---|
+| clocks (118) | time right | **55 (46.6%)** | 24 (20.3%) | 12 (10.2%) |
+| all dial questions (711), clocks included | value and unit right | **287 (40.4%)** | 224 (31.5%) | 130 (18.3%) |
+
+The reader is right on 39 of the 67 clocks asked to the minute and 16 of the 51 asked to the second (it
+answers `h:mm`, which the rule reads as `h:mm:00`). On all 711 dial questions it is now ahead of Gemini 2.5
+Pro: right only here on 160, only Gemini on 97 (p < 0.001), where v1.3 was on par. It is also ahead of
+TriSCA [9], on par with GPT-5.4 and behind Gemini 3.1 Pro and Doubao-Seed-2.0-Pro (§2.3). Some clock rules
+were chosen while looking at MeasureBench's clocks (the second cut-out came from its misses), so this
+number favours the reader.
+
+**A cleaner check: TickTockVQA.** Its test split [44] (measurement only; nothing here learnt from it):
+4,815 of its 5,247 photos, leaving out 432 that touched a choice (our own labelled clocks, and the COCO
+clocks the orientation rules were compared on). The hour right and the minute within one: 24.9%; within
+two minutes, the paper's tolerance: 28.3%. On the whole test split within two minutes the paper reports
+18.54% for the clock reader of Yang et al. [8], 1.05% to 6.04% for vision-language models as they are, and
+46.22% for its best fine-tuned one. The later rules (two hands, three reads) were chosen on its OpenImages
+and COCO photos; the film frames (1,244) touched no choice: 33.1% within one minute, 37.1% within two. By
+kind, wall clocks are read best (28.6% within one minute), tower clocks (13.3%) and wristwatches (13.6%)
+worst.
+
+**What did not help.** A head that also says which hand each direction holds (hour, minute or second), to
+give the second back: worse on everything but the film frames. Turning the dial upright by the head's own
+12, 3, 6 and 9 marks, and moving the centre to where its 12-6 and 3-9 lines cross: both worse than the
+numerals alone. A lower threshold for the hand peaks helped a little with one read and is not yet measured
+with three.
 
 ## 6. Analysis
 
@@ -405,7 +462,7 @@ it marks "check". `read.py` prints the spread of the five reads, so a user can s
   before looking: the first two agree on fewer than half the real photos, so it saves about a fifth of
   the time (9.6 → 7.6 s a photo on MeasureBench, where it reads 249 against 246), and loses 4 to 6 right
   answers on the synthetic split, RPM-10K and the drawn set.
-- **Clocks.** A head on generated clocks reads 2.5% of MeasureBench's 118 real clocks; fine-tuned on
+- **Clocks, the first try** (before §5.4). A head on generated clocks reads 2.5% of MeasureBench's 118 real clocks; fine-tuned on
   about 1,200 real clocks from OpenImages, it got worse. A clock has two or three similar hands and an
   ornate face, and 51 of the 118 ask for the exact second.
 
@@ -421,6 +478,13 @@ matter: a reader trained on drawn gauges alone read 2.2% of MeasureBench's real 
 dial box; 277 also have the scale ends, the lowest and highest numbers and the reading. Photos that look
 like a MeasureBench image (perceptual hash), and the Commons files MeasureBench took, were removed.
 
+**Clocks (v1.1).** 297 photos of analog clocks with the centre, the hand tips and the face box: 154 from
+OpenImages (the OpenImages clocks of Yang et al. [8], CC BY 2.0, each author credited), labelled by the
+person or by Claude, and 143 from Wikimedia Commons, labelled by Claude helpers from pixel grids, 141 of them
+with the 12, 3, 6 and 9 marks. On the person's clocks mixed in as hidden checks, the helpers' centre was
+within 3.6 px and the hour hand within 1.7° (medians). 149 of the OpenImages clocks are in TickTockVQA's
+test split and are flagged, so they can be left out when measuring there.
+
 **Labelling.** Round one: 300 photos pre-labelled by the reader; a person checked each in a web page and
 dragged the wrong points (Fig. 11). The page keeps a streak and gives ranks, from Trainee to Chief
 Metrologist. Rounds two and three: photos screened (is it an analog gauge of the named kind?), then
@@ -435,17 +499,19 @@ labelled by the person, 433 by Claude, with Claude's confidence per photo.
 
 The idea behind this work is broader than gauges: most tasks need small models. One small base, many
 tiny heads, and a router that knows when to hand off. Here the base is a frozen 93M encoder, each head is
-about 3 MB, and the whole reader is on par with Gemini 2.5 Pro on dials, locally, with no per-gauge setup.
+about 3 MB, and the whole reader, clocks included, is ahead of Gemini 2.5 Pro on dials, locally, with no per-gauge setup.
 
 We tried to measure this both ways, and it breaks in clear places: a frozen base memorises a hundred
-real photos instead of learning from them; clocks did not work; the newest large models are ahead on the
+real photos instead of learning from them; clocks needed a head of their own and still miss the second; the newest large models are ahead on the
 real-world split as a whole. And the reader is a pipeline of heads, geometry and rules, written by hand.
 That is what made it work, and it is also its limit.
 
 ## 9. Limitations
 
-- Single-needle dials, round or panel; clocks, multi-needle dials, linear scales and digital displays
-  are out of scope.
+- Single-needle dials, round or panel, and clocks (the hour and minute, no second yet); multi-needle
+  dials, linear scales and digital displays are out of scope.
+- The clock rules were chosen partly on MeasureBench's clocks and on TickTockVQA's OpenImages and COCO
+  photos; its film frames are the clean clock check.
 - The rules were chosen while looking at MeasureBench's misses, so the real-world number is optimistic;
   the synthetic split is the clean one.
 - Two scales on one dial and second needles are the most common systematic misses.
@@ -455,8 +521,8 @@ That is what made it work, and it is also its limit.
 
 ## 10. Next
 
-This text describes v1.3 of the repository, which grows in tagged versions; earlier tags stay available.
-Next, v1.4 reads clocks (118 of MeasureBench's 711 dial questions are clocks); v1.5 the main needle and two
+This text describes v1.4 of the repository (v1.4 added the clocks, §5.4), which grows in tagged versions;
+earlier tags stay available. Next, v1.5 reads the main needle and two
 scales, with more hand-labelled photos in the dataset; v1.6 linear scales. v2.0 distils the reader into one
 small model that answers from the photo and the question alone, with no hand-written code: a student
 (SmolVLM-256M) learns from generated dials and from the reader's confident answers on open photos, and is
@@ -465,7 +531,7 @@ measured against the reader on the same sets.
 ## 11. Release
 
 - Code and weights: [open-gauge-reader](https://github.com/denys-cherniavskyi/open-gauge-reader),
-  Apache-2.0 (25.4 MB of weights; the base encoder downloads from Hugging Face).
+  Apache-2.0 (27.9 MB of weights; the base encoder downloads from Hugging Face).
 - Dataset: [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints).
 - Demo: a [Hugging Face Space](https://huggingface.co/spaces/denys-cherniavskyi/open-gauge-reader) reads a photo
   in the browser, with the PyTorch backend on a CPU.
@@ -474,8 +540,8 @@ measured against the reader on the same sets.
 - Checked on every push (GitHub Actions): tests (`pytest`, and `pytest -m slow`, which reads two photos with
   PyTorch on the CPU), ruff, and [osaudit](https://github.com/ASSERT-KTH/osaudit), which traces every number
   of this text and of the README to `audit/paper_numbers.json`, or marks the reason it is not ours.
-- Every part learnt only from open data: Meter_Reading (Apache-2.0), our generated dials and the open
-  photos. Nothing was trained on MeasureBench (only measured) or on RPM-10K.
+- Every part learnt only from open data: Meter_Reading (Apache-2.0), our generated dials and clocks and the
+  open photos. Nothing was trained on MeasureBench (only measured), on RPM-10K or on TickTockVQA.
 - Licences: the code and weights are Apache-2.0; this text and the charts CC BY 4.0; the figures with
   photos CC BY-SA 4.0, with each photo's author and licence printed under it. Only MeasureBench photos
   under a free licence are shown: most of its real photos are video frames, which we do not reproduce.

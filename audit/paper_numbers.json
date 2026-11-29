@@ -750,7 +750,52 @@
    "3": 371
   }
  },
- "release weights MB": 25.386208,
+ "v1.4 clocks 118": {
+  "this reader share": 0.4661016949152542,
+  "Gemini 2.5 Pro share": 0.2033898305084746,
+  "GPT-5 share": 0.1016949152542373,
+  "questions but the clocks": 593,
+  "questions but the second clocks": 660,
+  "Gemini 2.5 Pro on the questions but the clocks": 200,
+  "GPT-5 on the questions but the clocks": 118,
+  "this reader on the questions but the second clocks": 271
+ },
+ "v1.4 711 dial, value and unit": {
+  "this reader": 287,
+  "this reader share": 0.40365682137834036,
+  "only this reader vs Gemini 2.5 Pro": 160,
+  "both right with Gemini 2.5 Pro": 127,
+  "p vs Gemini 2.5 Pro": 0.000102
+ },
+ "v1.4 TickTockVQA test": {
+  "photos": 4815,
+  "left out": 432,
+  "photos with the left out": 5247,
+  "film frames": 1244,
+  "all, within one": 0.2490134994807892,
+  "all, within two": 0.28265835929387334,
+  "source: ClockMovies, within one": 0.3311897106109325,
+  "source: ClockMovies, within two": 0.37057877813504825,
+  "type: Wall clocks, within one": 0.2857142857142857,
+  "type: Tower clocks, within one": 0.13313161875945537,
+  "type: Wristwatches, within one": 0.13615023474178403
+ },
+ "dataset clocks": {
+  "photos": 297,
+  "from OpenImages": 154,
+  "from Wikimedia Commons": 143,
+  "with all four marks": 141,
+  "in TickTockVQA's test": 149,
+  "helpers' centre px, median": 3.6,
+  "helpers' hour hand deg, median": 1.7
+ },
+ "v1.4 clocks 118 on PyTorch": {
+  "PyTorch right": 54,
+  "MLX right": 55,
+  "the same time": 62,
+  "another time within a minute": 25
+ },
+ "release weights MB": 27.949606,
  "provenance": {
   "schema": "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/provenance-v1.json",
   "command": [
@@ -809,7 +854,7 @@
    },
    {
     "path": "data/release/build/open-gauge-keypoints/stats.json",
-    "sha256": "d13fa8c740427dc1591a7bc6a248b523de7efa445cbedee39e975425077a44cb"
+    "sha256": "b7e61745f6a876a5435fc3205995e8533c055a742e3a9cd193352e348048964e"
    },
    {
     "path": "data/MeasureBench/synthetic_test.parquet",
@@ -818,10 +863,22 @@
    {
     "path": "data/MeasureBench/results/gemini-2.5-pro_syth.json",
     "sha256": "540a1e3a99dd7702fcdd2dd9dcd062cf01dd85f880e8efd3fd88b0691748e435"
+   },
+   {
+    "path": "runs/2026-11-29_v14-compare/compare.json",
+    "sha256": "5157508f9fc84ef0be09a16c6b7d05cceb334e493082e9a10015c88a3fd21b57"
+   },
+   {
+    "path": "runs/2026-11-28_claude-clocks-commons/summary.json",
+    "sha256": "c74970bb53bb0021902db11bdd548a82236cc92f147199ac37bbf6e8ff1b4603"
+   },
+   {
+    "path": "runs/2026-11-29_v14g/mb-vote3-torch/vs_mlx.json",
+    "sha256": "4c34b3883289a62dcf0d6ab2b0f57bcdc5ace50f3a9f6c73c6dbf330824bbe22"
    }
   ],
-  "commit": "6dfb3df68cfb6fa31f3bd021bc688f9479a7e743",
-  "now": "2026-11-28T10:41:00+00:00",
+  "commit": "0a16715e7ba4acc3e0fdeb990c17ecc7fc258148",
+  "now": "2026-11-29T19:22:03+00:00",
   "osaudit": "0.7.0"
  }
 }

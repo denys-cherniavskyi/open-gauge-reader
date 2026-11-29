@@ -4,11 +4,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gauge calibration bench</title>
 <style>
-/* Layout: a calibration bench — progress strip on top, the photo with draggable marks, a compact form beside or below it. */
+/* Layout: a calibration bench — progress strip on top, the photo with draggable marks, a compact form beside or below it.
+   One page for two kinds of job (tasks.json): gauges (the default) and clocks ("kind": "clock"). */
 :root {
   --bg: #f3f4f1; --panel: #ffffff; --ink: #1d2320; --muted: #5f6b64; --line: #d7ddd8;
   --accent: #1f6f5c; --accent-ink: #ffffff; --warn: #a15c00; --good: #1f7a3a;
   --c-center: #12a150; --c-tip: #e0322b; --c-min: #2b6fe0; --c-max: #e08a12; --c-box: #b0309b;
+  --c-tick: #0d8aa3; --c-hour: #7b3fd1; --c-minute: #2b6fe0; --c-second: #e08a12;
   --font: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
 }
@@ -55,6 +57,7 @@ button.primary { grid-column: 1 / -1; background: var(--accent); color: var(--ac
 button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 button:disabled { opacity: .5; cursor: default; }
 .hint { font-size: .78rem; color: var(--muted); line-height: 1.4; }
+.now { font-weight: 700; font-size: .95rem; margin: 0; }
 .banner { border: 1px solid var(--warn); color: var(--warn); border-radius: 10px; padding: 8px 12px; font-size: .86rem; }
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 12px 18px; border-radius: 12px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 20; max-width: calc(100% - 32px); text-align: center; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 19; overflow: hidden; }
@@ -91,6 +94,7 @@ button:disabled { opacity: .5; cursor: default; }
       <div class="attrib" id="attrib"></div>
     </section>
     <aside>
+      <p class="now" id="now" hidden></p>
       <div class="legend" id="legend">
         <button type="button" class="pick" data-name="center"><i class="dot" style="background:var(--c-center)"></i>1 needle pivot</button>
         <button type="button" class="pick" data-name="tip"><i class="dot" style="background:var(--c-tip)"></i>2 needle tip</button>
@@ -99,13 +103,13 @@ button:disabled { opacity: .5; cursor: default; }
         <button type="button" class="pick" data-name="box0"><i class="dot" style="background:var(--c-box)"></i>5 dial box: corner ↖</button>
         <button type="button" class="pick" data-name="box1"><i class="dot" style="background:var(--c-box)"></i>6 dial box: corner ↘</button>
       </div>
-      <p class="hint">The model has placed the points. All in place: "Right". If not, drag a point (grab near it, a magnifier appears) or choose it with a button above (or keys 1-6) and tap where it belongs. Scale start and end: the outer end of the first and last tick.</p>
-      <div class="fields">
+      <p class="hint" id="hint-marks">The model has placed the points. All in place: "Right". If not, drag a point (grab near it, a magnifier appears) or choose it with a button above (or keys 1-6) and tap where it belongs. Scale start and end: the outer end of the first and last tick.</p>
+      <div class="fields" id="fields">
         <label class="f">lowest number<input id="f-low" inputmode="decimal" autocomplete="off"></label>
         <label class="f">highest number<input id="f-high" inputmode="decimal" autocomplete="off"></label>
         <label class="f">reading<input id="f-reading" inputmode="decimal" autocomplete="off"></label>
       </div>
-      <div class="flags">
+      <div class="flags" id="flags">
         <label><input type="checkbox" id="g-notsingle"> not one needle / not an analog gauge</label>
         <label><input type="checkbox" id="g-two"> two scales</label>
         <label><input type="checkbox" id="g-unclear"> hard to see</label>
@@ -115,7 +119,7 @@ button:disabled { opacity: .5; cursor: default; }
         <button id="b-back">← Back</button>
         <button id="b-skip">Skip</button>
       </div>
-      <p class="hint">Keys: Enter: right or save; X: not a gauge / not one needle (and next); S: skip; ←: back. Several gauges in the photo: put the box (5, 6) on one, the clearest. Two scales: start, end and numbers of the outer scale, and tick "two scales".</p>
+      <p class="hint" id="hint-keys">Keys: Enter: right or save; X: not a gauge / not one needle (and next); S: skip; ←: back. Several gauges in the photo: put the box (5, 6) on one, the clearest. Two scales: start, end and numbers of the outer scale, and tick "two scales".</p>
     </aside>
   </main>
   <div class="done-state" id="done" hidden>
@@ -127,9 +131,31 @@ button:disabled { opacity: .5; cursor: default; }
 
 <script>
 (() => {
-  const NAMES = ["center", "tip", "min_end", "max_end", "box0", "box1"];
-  const COLORS = { center: "--c-center", tip: "--c-tip", min_end: "--c-min", max_end: "--c-max", box0: "--c-box", box1: "--c-box" };
-  const LEVELS = [[0, "Trainee"], [25, "Inspector"], [50, "Instrument fitter"], [100, "Metrologist"], [150, "Senior metrologist"], [200, "Chief metrologist"]];
+  // A job is gauges unless its tasks say "kind": "clock"; one kind per job (make_tasks.py builds one kind).
+  const KINDS = {
+    gauge: {
+      names: ["center", "tip", "min_end", "max_end", "box0", "box1"],
+      colors: { center: "--c-center", tip: "--c-tip", min_end: "--c-min", max_end: "--c-max", box0: "--c-box", box1: "--c-box" },
+      levels: [[0, "Trainee"], [25, "Inspector"], [50, "Instrument fitter"], [100, "Metrologist"], [150, "Senior metrologist"], [200, "Chief metrologist"]],
+      fields: ["f-low", "f-high", "f-reading"], not: "g-notsingle", store: "labels",
+    },
+    clock: {
+      title: "Clock bench",
+      names: ["center", "twelve", "three", "six", "nine", "hour", "minute", "second", "box0", "box1"],
+      colors: { center: "--c-center", twelve: "--c-tick", three: "--c-tick", six: "--c-tick", nine: "--c-tick", hour: "--c-hour",
+                minute: "--c-minute", second: "--c-second", box0: "--c-box", box1: "--c-box" },
+      labels: { center: "centre (axis of the hands)", twelve: "12 mark", three: "3 mark", six: "6 mark", nine: "9 mark", hour: "hour hand tip",
+                minute: "minute hand tip", second: "second hand tip", box0: "dial box: corner ↖", box1: "dial box: corner ↘" },
+      ticks: { twelve: "12", three: "3", six: "6", nine: "9" },
+      flags: [["g-nosecond", "no_second", "no second hand"], ["g-guessed", "marks_guessed", "no 12, 3, 6, 9 on the dial: put where they would be"],
+              ["g-notclock", "not_clock", "not one analog clock / dial not visible"], ["g-unclear", "unclear", "hard to see"]],
+      levels: [[0, "Apprentice"], [25, "Journeyman"], [50, "Clock fitter"], [100, "Watchmaker"], [150, "Senior watchmaker"], [200, "Master clockmaker"]],
+      fields: ["f-time"], not: "g-notclock", store: "labels-clock",
+      hint: "Tap each point in turn, the one named in bold: the centre, the 12, 3, 6 and 9 marks (the middle of the numeral or tick; no numerals: where they would be), then the tips of the hour (short), minute (long) and second hands. Points already there were labelled before: check them. Drag any point to move it, or pick it with a button (keys 1-9, 0) and tap. The box follows the marks; it can be moved.",
+      keys: "Keys: Enter: save; X: not a clock (and next); S: skip; ←: back. Several clocks in the photo: label the clearest one. The time field is optional: the time you read, as a check of the marks.",
+    },
+  };
+  let K = KINDS.gauge;
   const $ = (id) => document.getElementById(id);
   let tasks = [], labels = {}, idx = 0, cur = null, dirty = new Set(), local = false;
   let streak = 0, sessionStart = Date.now(), sessionDone = 0, shownAt = Date.now(), lastLevel = null;
@@ -138,7 +164,17 @@ button:disabled { opacity: .5; cursor: default; }
   const fmt = (v) => v === null || v === undefined ? "" : String(Math.round(v * 1000) / 1000);
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
-  function levelFor(n) { let name = LEVELS[0][1], next = null; for (const [k, v] of LEVELS) { if (n >= k) name = v; else { next = [k, v]; break; } } return { name, next }; }
+  function levelFor(n) { let name = K.levels[0][1], next = null; for (const [k, v] of K.levels) { if (n >= k) name = v; else { next = [k, v]; break; } } return { name, next }; }
+
+  function setupClock() {
+    K = KINDS.clock;
+    document.title = K.title; document.querySelector("h1").textContent = K.title; $("photo").alt = "Clock photo";
+    $("legend").innerHTML = K.names.map((n, i) => `<button type="button" class="pick" data-name="${n}"><i class="dot" style="background:var(${K.colors[n]})"></i>${(i + 1) % 10} ${K.labels[n]}</button>`).join("");
+    $("hint-marks").textContent = K.hint; $("hint-keys").textContent = K.keys;
+    $("fields").innerHTML = '<label class="f" style="grid-column: 1 / -1">time on the clock, h:mm or h:mm:ss (optional)<input id="f-time" autocomplete="off" placeholder="10:08:37"></label>';
+    $("flags").innerHTML = K.flags.map(([id, , text]) => `<label><input type="checkbox" id="${id}"> ${text}</label>`).join("");
+    $("s-model").parentElement.hidden = true;
+  }
 
   function stats() {
     const vals = Object.values(labels);
@@ -180,8 +216,23 @@ button:disabled { opacity: .5; cursor: default; }
     const box = src.box || task.pre.box;
     // keep every mark on the photo, so each one can be seen and grabbed
     const c = (p) => [Math.max(0, Math.min(task.w, p[0])), Math.max(0, Math.min(task.h, p[1]))];
-    return { center: c(src.center), tip: c(src.tip), min_end: c(src.min_end), max_end: c(src.max_end),
-             box0: c([box[0], box[1]]), box1: c([box[2], box[3]]) };
+    const out = { box0: c([box[0], box[1]]), box1: c([box[2], box[3]]) };
+    for (const n of K.names) if (!n.startsWith("box")) out[n] = c(src[n] || task.pre[n]);
+    return out;
+  }
+
+  // Marks a task lists in "place" start hidden and are put down by taps in that order; the rest are shown at once.
+  const noSecond = () => !!$("g-nosecond")?.checked;
+  function placed(n) { const t = tasks[idx]; return !(t.place || []).includes(n) || dirty.has(n) || !!labels[t.id]?.points?.[n]; }
+  function shown() { return K.names.filter((n) => placed(n) && !(n === "second" && noSecond())); }
+  function nextPlace() { const t = tasks[idx]; return (t.place || []).find((n) => !placed(n) && !(n === "second" && noSecond())); }
+  function autoBox() {
+    // with "box_from_marks", once the four marks are down the box goes round them and the rim (the marks sit inside it)
+    const t = tasks[idx]; const ks = Object.keys(K.ticks || {});
+    if (!t.box_from_marks || dirty.has("box0") || dirty.has("box1") || !ks.length || !ks.every(placed)) return;
+    const c = cur.center; const q = ks.map((k) => [c[0] + 1.22 * (cur[k][0] - c[0]), c[1] + 1.22 * (cur[k][1] - c[1])]);
+    const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]);
+    cur.box0 = [Math.max(0, Math.min(...xs)), Math.max(0, Math.min(...ys))]; cur.box1 = [Math.min(t.w, Math.max(...xs)), Math.min(t.h, Math.max(...ys))];
   }
 
   // The photo is drawn with object-fit: contain, so the picture can be
@@ -193,11 +244,15 @@ button:disabled { opacity: .5; cursor: default; }
   }
 
   let active = null;
-  function pick(name) {
-    active = active === name ? null : name;
+  function setActive(name) {
+    active = name || null;
     for (const b of document.querySelectorAll(".pick")) b.classList.toggle("active", b.dataset.name === active);
+    const now = $("now"), t = tasks[idx];
+    now.hidden = !t?.place;
+    if (t?.place) now.textContent = active ? "Now: " + K.labels[active] : "All points placed: check them and save (Enter)";
   }
-  for (const b of document.querySelectorAll(".pick")) b.addEventListener("click", () => pick(b.dataset.name));
+  function pick(name) { setActive(active === name ? null : name); }
+  $("legend").addEventListener("click", (ev) => { const b = ev.target.closest(".pick"); if (b) pick(b.dataset.name); });
 
   function show(i) {
     if (!tasks.length) return;
@@ -207,11 +262,16 @@ button:disabled { opacity: .5; cursor: default; }
     $("main").hidden = false; $("done").hidden = true;
     idx = i; const task = tasks[idx]; const lab = labels[task.id];
     cur = pointsFrom(task); dirty = new Set(); shownAt = Date.now();
-    if (active) pick(active);  // a new photo starts with no mark chosen
     const img = $("photo"); img.src = task.src;
-    $("f-low").value = fmt(lab?.low ?? task.pre.low); $("f-high").value = fmt(lab?.high ?? task.pre.high);
-    $("f-reading").value = fmt(lab?.reading ?? task.pre.reading);
-    $("g-notsingle").checked = !!lab?.flags?.not_single; $("g-two").checked = !!lab?.flags?.two_scales; $("g-unclear").checked = !!lab?.flags?.unclear;
+    if (K === KINDS.clock) {
+      $("f-time").value = lab ? lab.time ?? "" : task.pre.time ?? "";
+      for (const [id, key] of K.flags) $(id).checked = !!(lab ? lab.flags?.[key] : task.flags?.[key]);
+    } else {
+      $("f-low").value = fmt(lab?.low ?? task.pre.low); $("f-high").value = fmt(lab?.high ?? task.pre.high);
+      $("f-reading").value = fmt(lab?.reading ?? task.pre.reading);
+      $("g-notsingle").checked = !!lab?.flags?.not_single; $("g-two").checked = !!lab?.flags?.two_scales; $("g-unclear").checked = !!lab?.flags?.unclear;
+    }
+    setActive(nextPlace());  // a new photo starts with no mark chosen, or with the first one to place
     const a = $("attrib"); a.textContent = "";
     a.append(`${idx + 1} / ${tasks.length} · ${task.title} · ${task.author || "author unknown"} · ${task.license} · `);
     if (/^https:\/\//.test(task.page)) { const l = document.createElement("a"); l.href = task.page; l.target = "_blank"; l.rel = "noopener"; l.textContent = "source"; a.append(l); }
@@ -220,7 +280,7 @@ button:disabled { opacity: .5; cursor: default; }
   }
 
   function updateButton() {
-    const fieldsChanged = ["f-low", "f-high", "f-reading"].some((id) => $(id).dataset.touched === "1");
+    const fieldsChanged = K.fields.some((id) => $(id).dataset.touched === "1");
     $("b-ok").textContent = dirty.size || fieldsChanged ? "Save correction" : "Right ✓";
   }
 
@@ -229,15 +289,23 @@ button:disabled { opacity: .5; cursor: default; }
     svg.setAttribute("viewBox", `0 0 ${task.w} ${task.h}`);
     const s = Math.max(task.w, task.h) / 600;
     const line = (a, b, color, w, dash) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${color}" stroke-width="${w * s}" ${dash ? `stroke-dasharray="${6 * s} ${4 * s}"` : ""} stroke-linecap="round"/>`;
-    const c = (n) => css(COLORS[n]);
+    const c = (n) => css(K.colors[n]);
     let out = "";
     const [b0, b1] = [cur.box0, cur.box1];
     out += `<rect x="${Math.min(b0[0], b1[0])}" y="${Math.min(b0[1], b1[1])}" width="${Math.abs(b1[0] - b0[0])}" height="${Math.abs(b1[1] - b0[1])}" fill="none" stroke="${c("box0")}" stroke-width="${2 * s}" stroke-dasharray="${8 * s} ${5 * s}"/>`;
-    out += line(cur.center, cur.min_end, c("min_end"), 1.5, true) + line(cur.center, cur.max_end, c("max_end"), 1.5, true);
-    out += line(cur.center, cur.tip, c("tip"), 3, false);
-    for (const n of NAMES) {
+    const on = new Set(shown());
+    if (K === KINDS.clock) {
+      for (const [a, b, n, w, dash] of [["twelve", "six", "twelve", 1, true], ["three", "nine", "three", 1, true], ["center", "hour", "hour", 5], ["center", "minute", "minute", 3], ["center", "second", "second", 1.5]])
+        if (on.has(a) && on.has(b)) out += line(cur[a], cur[b], c(n), w, dash);
+    } else {
+      out += line(cur.center, cur.min_end, c("min_end"), 1.5, true) + line(cur.center, cur.max_end, c("max_end"), 1.5, true);
+      out += line(cur.center, cur.tip, c("tip"), 3, false);
+    }
+    for (const n of K.names) {
+      if (!on.has(n)) continue;
       const [x, y] = cur[n]; const r = (n.startsWith("box") ? 6 : 8) * s;
       out += `<circle cx="${x}" cy="${y}" r="${r}" fill="${c(n)}" fill-opacity="${dirty.has(n) ? 1 : .85}" stroke="#fff" stroke-width="${2 * s}"/>`;
+      if (K.ticks?.[n]) out += `<text x="${x + 11 * s}" y="${y - 9 * s}" font-size="${17 * s}" font-weight="700" fill="${c(n)}" stroke="#fff" stroke-width="${3 * s}" paint-order="stroke">${K.ticks[n]}</text>`;
     }
     svg.innerHTML = out;
   }
@@ -255,7 +323,7 @@ button:disabled { opacity: .5; cursor: default; }
       dirty.add(active); drag = { name: active, dx: 0, dy: 0 }; draw(); updateButton();
     } else {
       const reach = 64 / p.k; let best = null, bd = Infinity;
-      for (const n of NAMES) { const d = Math.hypot(cur[n][0] - x, cur[n][1] - y); if (d < bd) { bd = d; best = n; } }
+      for (const n of shown()) { const d = Math.hypot(cur[n][0] - x, cur[n][1] - y); if (d < bd) { bd = d; best = n; } }
       if (bd > reach) return;
       drag = { name: best, dx: cur[best][0] - x, dy: cur[best][1] - y };
     }
@@ -266,7 +334,11 @@ button:disabled { opacity: .5; cursor: default; }
     cur[drag.name] = [Math.max(0, Math.min(task.w, x + drag.dx)), Math.max(0, Math.min(task.h, y + drag.dy))];
     dirty.add(drag.name); draw(); updateButton(); loupe(ev);
   });
-  const end = () => { drag = null; $("loupe").hidden = true; };
+  const end = () => {
+    // in a task with marks to place, the one just put down is let go and the next one comes up
+    if (drag && tasks[idx]?.place) { autoBox(); if (active === drag.name) setActive(nextPlace()); draw(); }
+    drag = null; $("loupe").hidden = true;
+  };
   $("canvas").addEventListener("pointerup", end); $("canvas").addEventListener("pointercancel", end);
 
   function loupe(ev) {
@@ -278,21 +350,36 @@ button:disabled { opacity: .5; cursor: default; }
     const g = L.getContext("2d"); const zoom = 4, half = 132 / zoom / 2 / sx;
     g.clearRect(0, 0, 264, 264);
     g.drawImage(img, p[0] - half, p[1] - half, half * 2, half * 2, 0, 0, 264, 264);
-    g.strokeStyle = css(COLORS[drag.name]); g.lineWidth = 3; g.beginPath(); g.moveTo(132, 108); g.lineTo(132, 156); g.moveTo(108, 132); g.lineTo(156, 132); g.stroke();
+    g.strokeStyle = css(K.colors[drag.name]); g.lineWidth = 3; g.beginPath(); g.moveTo(132, 108); g.lineTo(132, 156); g.moveTo(108, 132); g.lineTo(156, 132); g.stroke();
   }
 
-  for (const id of ["f-low", "f-high", "f-reading"]) $(id).addEventListener("input", () => { $(id).dataset.touched = "1"; updateButton(); });
+  $("fields").addEventListener("input", (ev) => { if (K.fields.includes(ev.target.id)) { ev.target.dataset.touched = "1"; updateButton(); } });
+  $("flags").addEventListener("change", (ev) => { if (ev.target.id === "g-nosecond") { if (active === "second") setActive(nextPlace()); draw(); } });
 
   async function save(status) {
     const task = tasks[idx]; if (!task) return;
-    const fieldsChanged = ["f-low", "f-high", "f-reading"].some((id) => $(id).dataset.touched === "1");
+    const fieldsChanged = K.fields.some((id) => $(id).dataset.touched === "1");
     const st = status || (dirty.size || fieldsChanged ? "corrected" : "approved");
-    const doc = { status: st, points: { center: cur.center.map(Math.round), tip: cur.tip.map(Math.round), min_end: cur.min_end.map(Math.round), max_end: cur.max_end.map(Math.round) },
-      box: [cur.box0[0], cur.box0[1], cur.box1[0], cur.box1[1]].map(Math.round), low: num($("f-low").value), high: num($("f-high").value), reading: num($("f-reading").value),
-      flags: { not_single: $("g-notsingle").checked, two_scales: $("g-two").checked, unclear: $("g-unclear").checked },
-      moved: [...dirty], seconds: Math.round((Date.now() - shownAt) / 1000), at: new Date().toISOString() };
+    let doc;
+    if (K === KINDS.clock) {
+      const flags = Object.fromEntries(K.flags.map(([id, key]) => [key, $(id).checked]));
+      const left = (task.place || []).filter((n) => !placed(n) && !(n === "second" && flags.no_second));
+      const time = $("f-time").value.trim();
+      if (st !== "skipped" && !flags.not_clock && !flags.unclear) {
+        if (left.length) { toast("Not placed yet: " + left.map((n) => K.labels[n]).join(", ")); setActive(left[0]); return; }
+        if (time && !/^\d{1,2}:\d{2}(:\d{2})?$/.test(time)) { toast("Time as h:mm or h:mm:ss, or leave it empty"); return; }
+      }
+      const points = {}; for (const n of shown()) if (!n.startsWith("box")) points[n] = cur[n].map(Math.round);
+      doc = { kind: "clock", status: st, points, box: [cur.box0[0], cur.box0[1], cur.box1[0], cur.box1[1]].map(Math.round), time: time || null, flags,
+        moved: [...dirty, ...(fieldsChanged ? ["time"] : [])], seconds: Math.round((Date.now() - shownAt) / 1000), at: new Date().toISOString() };
+    } else {
+      doc = { status: st, points: { center: cur.center.map(Math.round), tip: cur.tip.map(Math.round), min_end: cur.min_end.map(Math.round), max_end: cur.max_end.map(Math.round) },
+        box: [cur.box0[0], cur.box0[1], cur.box1[0], cur.box1[1]].map(Math.round), low: num($("f-low").value), high: num($("f-high").value), reading: num($("f-reading").value),
+        flags: { not_single: $("g-notsingle").checked, two_scales: $("g-two").checked, unclear: $("g-unclear").checked },
+        moved: [...dirty], seconds: Math.round((Date.now() - shownAt) / 1000), at: new Date().toISOString() };
+    }
     labels[task.id] = doc;
-    for (const id of ["f-low", "f-high", "f-reading"]) $(id).dataset.touched = "";
+    for (const id of K.fields) $(id).dataset.touched = "";
     if (st === "skipped") streak = 0; else { streak += 1; sessionDone += 1; }
     const { done } = stats();
     if ([25, 50, 100, 150, 200].includes(done) && st !== "skipped") celebrate(`${done} done!`);
@@ -304,7 +391,7 @@ button:disabled { opacity: .5; cursor: default; }
       try { const r = await fetch("/api/labels/" + encodeURIComponent(task.id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(doc) }); if (!r.ok) throw new Error(r.status); }
       catch (e) { banner("Not saved (" + e.message + "). Is the labelling server running?"); }
     }
-    else { try { localStorage.setItem("labels", JSON.stringify(labels)); } catch (e) {} }
+    else { try { localStorage.setItem(K.store, JSON.stringify(labels)); } catch (e) {} }
   }
   function banner(text) { const b = $("banner"); b.textContent = text; b.hidden = false; }
 
@@ -313,22 +400,23 @@ button:disabled { opacity: .5; cursor: default; }
   $("b-back").addEventListener("click", () => show(Math.max(0, idx - 1)));
   document.addEventListener("keydown", (ev) => {
     if (ev.target.tagName === "INPUT" && ev.key !== "Enter") return;
-    if (ev.target.tagName !== "INPUT" && /^[1-6]$/.test(ev.key)) { pick(NAMES[Number(ev.key) - 1]); return; }
+    if (ev.target.tagName !== "INPUT" && /^[0-9]$/.test(ev.key)) { const i = (Number(ev.key) + 9) % 10; if (i < K.names.length) pick(K.names[i]); return; }
     if (ev.key === "Escape") { if (active) pick(active); return; }
     if (ev.key === "Enter") { ev.preventDefault(); save(); }
     else if (ev.key === "s" || ev.key === "S") save("skipped");
     else if (ev.key === "ArrowLeft") show(Math.max(0, idx - 1));
-    else if (ev.target.tagName !== "INPUT" && "xX".includes(ev.key)) { $("g-notsingle").checked = true; save(); }
+    else if (ev.target.tagName !== "INPUT" && "xX".includes(ev.key)) { $(K.not).checked = true; save(); }
   });
   $("photo").addEventListener("load", draw);
   window.addEventListener("resize", draw);
 
   async function start() {
     try { tasks = await (await fetch("tasks.json")).json(); } catch (e) { banner("The photo list (tasks.json) did not load."); return; }
+    if (tasks.some((t) => t.kind === "clock")) setupClock();
     // Served by server.py: labels go to labels.json next to the site. Without it, they stay in this browser.
     try { const r = await fetch("/api/labels", { cache: "no-store" }); if (r.ok) { labels = await r.json(); local = true; } } catch (e) {}
     if (local) { stats(); show(tasks.findIndex((t) => !labels[t.id])); return; }
-    try { labels = JSON.parse(localStorage.getItem("labels") || "{}"); } catch (e) { labels = {}; }
+    try { labels = JSON.parse(localStorage.getItem(K.store) || "{}"); } catch (e) { labels = {}; }
     stats(); show(tasks.findIndex((t) => !labels[t.id]));
     banner("No labelling server: labels are kept only in this browser.");
   }

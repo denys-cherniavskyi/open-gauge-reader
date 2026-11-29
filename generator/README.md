@@ -57,3 +57,26 @@ Batches 2-4 come out the same with the current code (checked on samples of each)
 list is the same: a different list changes the random draws, and so every dial. The heads also learnt
 from goodcoffee/Meter_Reading and, the 4-point head, from photos labelled by hand
 ([Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints)).
+
+## Clocks
+
+`synth_clocks.py` (v1.4) draws analog clocks the same way, from the same scene code (it imports
+`synth_dials.py`): round, square or rounded faces; Arabic or Roman numerals (all twelve, only 12, 3, 6
+and 9, or none), bars, dots and minute ticks; hour, minute and (in 60%) second hands of many shapes,
+with the hour hand sometimes nearly as long or as thin as the minute hand, so the look does not tell the
+roles; a centre cap, brand text, a date window, an alarm hand as a decoy, a wall case with a pendulum;
+hand shadows, stray lines and glass glare; then background, perspective (half the clocks with corners
+moved by up to a quarter of the size), turn, light, blur, noise and JPEG. The ideas (not the code) of
+perspective and of many hand styles come from SynClock ([Yang et al. 2022](https://arxiv.org/abs/2111.09162)).
+
+```bash
+python generator/synth_clocks.py --profile v2 --out data/clocks-v2 --count 6000 --workers 6
+```
+
+Each line of `train.jsonl` / `valid.jsonl` / `test.jsonl`: `image`, `points` (in image pixels: `center`, the tips
+`hour`, `minute`, `second` (the centre when there is no second hand), and the marks `twelve`, `three`,
+`six`, `nine` on the face's edge), `face_box`, `time` (hour, minute, second), `second_hand`, `style`.
+The clock head learnt from this batch (the first 4,800 of `train.jsonl`, the first 600 of `valid.jsonl`
+to choose the epoch) and from the clocks of the dataset (`../training/README.md`, step 3e). `--profile v1`
+draws the first, plainer batch (no perspective, no 6 and 9 marks).
+

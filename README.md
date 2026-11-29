@@ -1,8 +1,10 @@
 # Open Gauge Reader
 
-Reads analog dial gauges from photos with a 256M-parameter vision model and geometry. No large
-model is called at any step. Photo in, value out, with the scale numbers it was read between and
-a confidence.
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24629541.svg)](https://doi.org/10.5281/zenodo.24629541)
+
+Reads analog dial gauges and clocks from photos with a 256M-parameter vision model and geometry. No
+large model is called at any step. Photo in, value out, with the scale numbers it was read between and
+a confidence; for a clock, the time.
 
 Try it in the browser: [demo on Hugging Face Spaces](https://huggingface.co/spaces/denys-cherniavskyi/open-gauge-reader)
 (the PyTorch backend on a CPU). The write-up: [`docs/story.md`](docs/story.md), also as a
@@ -16,8 +18,8 @@ Try it in the browser: [demo on Hugging Face Spaces](https://huggingface.co/spac
   runs locally, and says when a reading should be checked.
 - **To test small models where errors are visible.** Large vision-language models still struggle to read
   a needle against a scale. We wanted to see how far one small frozen model with tiny task heads can go,
-  and where it breaks: on MeasureBench's dial questions it is on par with Gemini 2.5 Pro and behind newer
-  large models (Doubao-Seed-2.0-Pro, Gemini 3.1 Pro, GPT-5.4).
+  and where it breaks: on MeasureBench's 711 dial questions it is ahead of Gemini 2.5 Pro, on par with
+  GPT-5.4 and behind Gemini 3.1 Pro and Doubao-Seed-2.0-Pro.
 - **As a teacher.** It is also the teacher for the next step: one small model that reads gauges with no
   hand-written code.
 
@@ -28,7 +30,9 @@ One frozen vision encoder: the [SigLIP](https://arxiv.org/abs/2303.15343) encode
 top of it find the dial, the needle's pivot and tip, the places of the scale numbers and the needle line.
 Open text recognition ([RapidOCR](https://github.com/RapidAI/RapidOCR): [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR)
 models on [ONNX Runtime](https://onnxruntime.ai/)) reads the numbers. Geometry places the needle between
-them. Five reads with slightly changed dial boxes are voted. It runs on [MLX](https://github.com/ml-explore/mlx)
+them. Five reads with slightly changed dial boxes are voted. Clocks have a head of their own: the
+centre, the 12, 3, 6 and 9 marks, and the hands as directions around the centre; the numerals turn the
+dial upright, and the time is the one that fits the two strongest hands best ([Clocks](#clocks)). It runs on [MLX](https://github.com/ml-explore/mlx)
 with [mlx-vlm](https://github.com/Blaizzy/mlx-vlm) on Apple silicon, or on [PyTorch](https://pytorch.org/)
 on the CPU anywhere else.
 
@@ -57,18 +61,24 @@ reproduces the paper's Table 2).
 |---|---|---|---|---|
 | real photos, single-needle dials (546) | value right | **246 (45.1%)** | 193 (35.3%) | 114 (20.9%) |
 | synthetic split, single-needle dials (330), never looked at while building | value right | **186 (56.4%)** | 87 (26.4%) | 56 (17.0%) |
-| real photos, all dial questions (711) | value and unit right | **232 (32.6%)** | 224 (31.5%) | 130 (18.3%) |
+| real photos, clocks (118) | time right | **55 (46.6%)** | 24 (20.3%) | 12 (10.2%) |
+| real photos, all dial questions (711) | value and unit right | **287 (40.4%)** | 224 (31.5%) | 130 (18.3%) |
 
 ![The same MeasureBench questions for all three systems](docs/figures/same-questions.png)
 
 - Real single-needle photos: right where Gemini 2.5 Pro is wrong on 141, the other way round on 88
-  (paired sign test, p < 0.001). On all 711 dial questions with the unit it is on par, not above.
+  (paired sign test, p < 0.001). On all 711 dial questions with the unit, clocks included: 160 and 97
+  (p < 0.001); before the clocks (v1.3, 232) it was on par, not above.
+- Clocks: 39 of the 67 questions asked to the minute and 16 of the 51 asked to the second (the reader
+  gives no second yet; MeasureBench's rule reads `h:mm` as `h:mm:00`). Some clock rules were chosen
+  while looking at MeasureBench's clocks (the second, tighter cut-out came from its misses), so this
+  number favours the reader; the cleaner check is TickTockVQA below.
 - The rules were chosen while looking at the real-photo misses, so the real numbers favour this reader;
   the synthetic split is the clean comparison.
 - By kind: far ahead on pressure gauges and ammeters, behind on fuel gauges (0 of 14 against 11), which
   have "E", "½" and "F" instead of numbers ([chart](docs/figures/by-kind.png),
   [where each one wins](docs/figures/examples-ours-right.jpg), [and loses](docs/figures/examples-gemini-right.jpg)).
-- Newer large models are ahead on dials too: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 32.6% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
+- Newer large models: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 40.4% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
   Gemini 2.5 Pro and GPT-5, so only those two are compared question by question.
 
 As error within a share of the scale span:
@@ -78,6 +88,17 @@ As error within a share of the scale span:
   test photos (research use only; nothing here was trained on it): 16.2% within
   1%, 27.0% within 2%, 41.7% within 5%, 50.0% within 10% (Gemini 2.5 Pro: 15.8% within 1% on the whole
   test set, from the DialBench paper).
+
+Clocks on the test split of [TickTockVQA](https://huggingface.co/datasets/Jaeha-Choi/TickTockVQA)
+([paper](https://arxiv.org/abs/2603.08011); measurement only, nothing here was trained on it): 4,815 of its
+5,247 photos, leaving out 432 that touched a choice (our own labelled clocks, and the COCO clocks the
+orientation rules were compared on).
+- The hour right and the minute within one: 24.9%; within two minutes, the paper's tolerance: 28.3%. The
+  paper reports, on the whole test split within two minutes, 18.54% for the clock reader of Yang et al.
+  (2022), 1.05% to 6.04% for vision-language models as they are, and 46.22% for its best fine-tuned one.
+- The later decoding rules (two hands, three reads) were chosen on its OpenImages and COCO photos; the
+  film frames (1,244) touched no choice: 33.1% within one minute, 37.1% within two.
+- By kind of clock (within one minute): wall clocks 28.6%, tower clocks 13.3%, wristwatches 13.6%.
 
 ## Install
 
@@ -109,7 +130,8 @@ bfloat16, PyTorch on the CPU in float32). Fed the same dial cut-out, their point
 pixel of 512 (median; up to tens of pixels where a head is unsure). A whole read is more sensitive: a
 dial box a few pixels off cuts a slightly different cut-out, and the text recognition and the vote can
 go another way. On the first 40 MeasureBench photos PyTorch read 17 right and MLX 16, with the same
-answer on 22. The numbers in this README are the MLX build's.
+answer on 22. On the 118 clocks (three reads) PyTorch read 54 right and MLX 55, with the same time on
+62 and another within a minute on 25 more. The numbers in this README are the MLX build's.
 
 ## Use
 
@@ -134,6 +156,21 @@ answer on 22. The numbers in this README are the MLX build's.
   Python. On a Mac, [Apple Vision](https://developer.apple.com/documentation/vision/recognizing-text-in-images)
   can be used instead: `swiftc -O reader/ocr/ocr.swift -o reader/ocr/ocr`, then run with `GAUGE_OCR=vision`.
 
+A clock:
+
+```bash
+.venv/bin/python read.py --clock clock.jpg
+```
+
+```json
+{"photo": "clock.jpg", "time": "11:11", "hour": 11, "minute": 11, "second": null, "margin": 7.14, "hands_found": 3, "second_pass": false, "numerals_read": 3, "agreement": 1.0}
+```
+
+- `time` is `h:mm` on a 12-hour dial; `second` is `null` (the second hand is not told apart yet).
+- `agreement` is the share of the three reads that agree with the time given within a minute.
+- `numerals_read`: dial numerals the text recognition read; with fewer than two that agree, the dial
+  is not turned upright. `second_pass`: the face was small in the first cut-out and was cut again.
+
 The value is read along the main (outer) scale and the main needle. The unit is a step of its own
 (`reader/units.py`, used by `evaluation/eval_units.py` for the 711-question number above): the unit
 the text recognition read on the dial; else the unit of the instrument the question names (a
@@ -151,7 +188,7 @@ Every folder does one job and has its own README.
 | [`evaluation/`](evaluation/README.md) | reproduce every number of this README: `bash evaluation/reproduce.sh` | after downloading the data sets (how: its README) |
 | [`training/`](training/README.md) | train your own weights: `bash training/train_all.sh` downloads or draws the data, trains every head in order and writes a weights folder; its README goes step by step | after downloading the data (the script does it) |
 | [`generator/`](generator/README.md) | the dial generator: single-needle dials with exact labels, the batches the weights learnt from | yes |
-| [`labeling/`](labeling/README.md) | the labelling page: the reader proposes the points, a person approves or drags them | yes |
+| [`labeling/`](labeling/README.md) | the labelling page: the reader proposes the points, a person approves or drags them; for clocks, a person taps the centre, the 12/3/6/9 marks and the hand tips | yes |
 | [`answers/`](answers/README.md) | this reader's answer to every MeasureBench question, to compare with question by question | yes |
 | `docs/` | the write-up ([story.md](docs/story.md)) and its figures | |
 | `tests/` | `pytest` (fast, no model) and `pytest -m slow` (reads two photos with PyTorch on the CPU); `ruff check .` keeps the style | yes |
@@ -181,6 +218,21 @@ Pillow) with any fonts, and redraws the batches the released weights learnt from
 5. **Votes.** Steps 1-4 run five times with the dial box slightly moved and resized; the median
    value is kept.
 
+### Clocks
+
+1. **Dial.** The same dial head and cut-out.
+2. **Clock head.** On the cut-out, a head marks the centre and the 12, 3, 6 and 9 marks, and says for
+   each of 360 directions around the centre whether a hand lies along it and how long it is. The hands
+   are the peaks over the directions, so two or three hands are never averaged into one.
+3. **Second pass.** Where the face the head found fills under 75% of the cut-out (the dial head often
+   takes the whole case, with a pendulum or ornaments), a tighter cut-out around the face is read again.
+4. **Upright.** The text recognition reads the dial's numerals; two that agree give its turn, four its
+   tilt. With fewer, no correction is made: the head's own marks proved less reliable than none.
+5. **Time.** The hour and minute whose hand angles fit the two strongest hands best. On real photos a
+   third or fourth peak is more often a pendulum or an ornament than a second hand, so no second is given.
+6. **Votes.** Steps 1-5 run three times with the dial box slightly moved and resized; the time most
+   reads agree on within a minute is kept.
+
 ## What the heads learnt from
 
 | part | trained on |
@@ -192,8 +244,9 @@ Pillow) with any fonts, and redraws the batches the released weights learnt from
 | number reader | generated numbers and windows of open photos |
 | tachometer head | open photos, weak labels from file titles |
 | router | the reader's self-checks on Meter_Reading validation and test frames |
+| clock head | generated clocks (`generator/synth_clocks.py`), and the clocks of [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints) v1.1: OpenImages and Wikimedia Commons photos labelled by a person or by Claude helpers checked against a person's labels |
 
-Nothing was trained on MeasureBench (only measured) or on RPM-10K. Open photos: [Wikimedia Commons](https://commons.wikimedia.org/)
+Nothing was trained on MeasureBench (only measured), on RPM-10K or on TickTockVQA. Open photos: [Wikimedia Commons](https://commons.wikimedia.org/)
 and [Openverse](https://openverse.org/), free licences only; the photos MeasureBench took from Commons, and photos that look
 like a MeasureBench image, were left out.
 
@@ -201,8 +254,9 @@ Every head's training command, its data, and how close a retrained head gets to 
 
 ## Limitations
 
-- Single-needle dials, round or panel. Clocks, multi-needle dials, linear scales and digital
-  displays are out of scope.
+- Single-needle dials, round or panel, and clocks (the hour and minute). Multi-needle dials, linear
+  scales and digital displays are out of scope.
+- Clocks: no second yet; tower clocks, wristwatches and mirrored photos are read worst.
 - About half of the misses are the needle tip, about half the scale numbers and ends.
 - Panel meters with a hidden pivot, strong perspective and glare are the hardest.
 
@@ -210,9 +264,9 @@ Every head's training command, its data, and how close a retrained head gets to 
 
 This repository grows in tagged versions; earlier tags stay available.
 
-- **v1.3 (this):** runs without a Mac, the 711-question score with the unit rerun from here, our answer to
+- **v1.3:** runs without a Mac, the 711-question score with the unit rerun from here, our answer to
   every MeasureBench question, tests and CI, every number of the write-up traced.
-- **v1.4: clocks.** 118 of MeasureBench's 711 dial questions are clocks, which this reader does not read yet.
+- **v1.4 (this): clocks.** 118 of MeasureBench's 711 dial questions are clocks.
 - **v1.5: the main needle and two scales,** with more hand-labelled photos in the dataset.
 - **v1.6: linear scales.**
 - **v2.0: one model, no code.** A student (SmolVLM-256M) learns "photo and question in, answer out" from
@@ -237,10 +291,21 @@ and the test on MeasureBench, which nothing here learnt from. The closest open p
 keypoints were published before: [Pointer-10K](https://gitee.com/cnjanus/VectorDetectionNetwork) (CC BY-NC-SA 4.0) and sets on Roboflow Universe under CC BY 4.0
 such as [ahns-workspace/gauge-mzcnz](https://universe.roboflow.com/ahns-workspace/gauge-mzcnz) and [hustlegrad/analog-gauge-reading-v4tii](https://universe.roboflow.com/hustlegrad/analog-gauge-reading-v4tii), which do not record where each photo comes from;
 our set records the author, licence and source of every photo.
+For clocks, [Yang, Xie and Zisserman 2022](https://arxiv.org/abs/2111.09162) ([code](https://github.com/charigyang/itsabouttime))
+align the clock with a spatial transformer and classify the hour and minute, trained on generated clocks
+and on video; [TickTockVQA](https://arxiv.org/abs/2603.08011) (Choi et al. 2026) labels real clock photos
+and fine-tunes vision-language models on them. Here the hands are peaks over directions around the centre,
+found by a small head on the same frozen encoder, and the dial is turned upright by its numerals.
 What we took from each and what we changed: [docs/story.md](docs/story.md), section 2.
 
 ## Versions
 
+- **v1.4:** reads clocks: `read.py --clock`, `reader/clock_reader.py`, the clock head
+  (`weights/clock_polar.safetensors`, on MLX and PyTorch) and `evaluation/eval_clock_reader.py`; the
+  711-question score counts the clocks (287, from 232); `answers/` holds the time for every clock
+  question; the labelling page labels clocks too; `training/` trains the clock head from generated clocks
+  and the clocks of the dataset's v1.1; the demo Space has a Clock tab. The gauge reader's weights and
+  numbers are those of v1. A DOI badge and `CITATION.cff`.
 - **v1.3.1:** `docs/story.md` brought up to v1.3 (sections 10 and 11: the versions ahead, the demo, `answers/`,
   the checks on every push); links to the demo Space and to the article on Hugging Face at the top of this README.
 - **v1.3:** runs without a Mac: the same weights on PyTorch on the CPU (`requirements-torch.txt`,
@@ -276,14 +341,20 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
   notes that are not in this repository. The weights and the numbers are those of v1.
 - **v1:** the first release.
 
+## Citation
+
+Cite the software with its [Zenodo DOI](https://doi.org/10.5281/zenodo.24629541) (the badge at the top; it
+covers all versions, and Zenodo gives each release its own DOI too), or from `CITATION.cff` (GitHub's "Cite
+this repository"). The write-up is [`docs/story.md`](docs/story.md).
+
 ## Licences
 
 - **Code and weights:** Apache-2.0 (`LICENSE`).
 - **What the weights learnt from:** open data only: [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading)
   (Apache-2.0), our generated dials, and the photos of [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints)
-  (CC0, public domain, CC BY, CC BY-SA; author and licence of each in its `attribution.csv`). The generated
-  dials were drawn with the fonts installed on our Mac; neither those fonts nor the generated images are
-  distributed. Nothing was trained on MeasureBench or RPM-10K.
+  (CC0, public domain, CC BY, CC BY-SA; author and licence of each in its `attribution.csv`; the clocks from its
+  v1.1), and our generated clocks. The generated dials and clocks were drawn with the fonts installed on our Mac; neither those fonts nor the generated images are
+  distributed. Nothing was trained on MeasureBench, RPM-10K or TickTockVQA.
 - **Base model:** [SmolVLM-256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) (Apache-2.0), downloaded
   on first use, not included.
 - **Write-up and charts** (`docs/`) **and our answers** (`answers/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
@@ -295,7 +366,8 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 - **Other systems' numbers:** Gemini 2.5 Pro and GPT-5 answers per question from the
   [MeasureBench repository](https://github.com/flageval-baai/MeasureBench); other numbers from the cited
   papers ([docs/story.md](docs/story.md)).
-- **Not included:** MeasureBench and RPM-10K, used for measurement only (RPM-10K's licence is "TBD").
+- **Not included:** MeasureBench, RPM-10K and TickTockVQA, used for measurement only (RPM-10K's licence
+  is "TBD", TickTockVQA's "other").
 - **Dependencies**, installed by you and not included (licences as their package metadata states): MLX and
   mlx-vlm (MIT), or PyTorch (BSD-3-Clause; its wheels bundle parts under Apache-2.0, MIT and other permissive
   licences) with Transformers, huggingface_hub and safetensors (Apache-2.0); RapidOCR and its PaddleOCR models

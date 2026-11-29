@@ -248,3 +248,57 @@ class UnitHead(_Mlx):
         for layer in self.out.layers:
             z = layer(z)
         return z
+
+
+class PolarHead(_Mlx):
+    """clock_heads.PolarHead (v1.4): the centre and the 12/3/6/9 marks by soft-argmax over the grid, and on each of 360
+    rays from the centre a hand logit and a length, read from the grid features sampled along the ray (bilinear)."""
+
+    RADII = (0.03, 0.06, 0.09, 0.12, 0.15, 0.18, 0.21, 0.25, 0.29, 0.33, 0.38, 0.43)  # as clock_heads.RADII
+    MAX_LEN = 0.6
+
+    def __init__(self, dims: int = 768, hidden: int = 128, ray_hidden: int = 256, roles: bool = False):
+        super().__init__()
+        self.roles = roles
+        self.proj = torch.nn.Linear(dims, hidden)
+        self.mix = torch.nn.Conv2d(hidden, hidden, kernel_size=3, padding=1)
+        self.points = torch.nn.Linear(hidden, 5)
+        self.ray = torch.nn.Module()  # MLX's Sequential keeps its parts as ray.layers.N
+        self.ray.layers = torch.nn.ModuleList([torch.nn.Linear(len(self.RADII) * hidden, ray_hidden), torch.nn.GELU(),
+                                               torch.nn.Linear(ray_hidden, 5 if roles else 2)])
+        xs, ys = _grid()
+        self.register_buffer("xs", xs, persistent=False)
+        self.register_buffer("ys", ys, persistent=False)
+
+    @torch.inference_mode()
+    def __call__(self, f: torch.Tensor, center: torch.Tensor | None = None):
+        """(points [B, 5, 2], hand logits [B, 360], lengths [B, 360]), as the MLX head."""
+        b = f.shape[0]
+        h = self._mix(F.gelu(self.proj(f.float())).reshape(b, GRID, GRID, -1))
+        w = torch.softmax(self.points(h).reshape(b, GRID * GRID, -1), dim=1)
+        pts = torch.stack([(w * self.xs[None, :, None]).sum(1), (w * self.ys[None, :, None]).sum(1)], dim=-1)
+        c = pts[:, 0] if center is None else center
+        a = torch.arange(360, dtype=torch.float32) * (np.pi / 180)
+        r = torch.tensor(self.RADII, dtype=torch.float32)
+        px = c[:, None, None, 0] + r[None, None, :] * torch.sin(a)[None, :, None]
+        py = c[:, None, None, 1] - r[None, None, :] * torch.cos(a)[None, :, None]
+        gx = torch.clamp(px * GRID - 0.5, 0, GRID - 1.001)
+        gy = torch.clamp(py * GRID - 0.5, 0, GRID - 1.001)
+        x0, y0 = torch.floor(gx), torch.floor(gy)
+        wx, wy = gx - x0, gy - y0
+        x0, y0 = x0.long(), y0.long()
+        x1, y1 = torch.clamp(x0 + 1, max=GRID - 1), torch.clamp(y0 + 1, max=GRID - 1)
+        flat = h.reshape(b, GRID * GRID, -1)
+        rows = torch.arange(b)[:, None]
+
+        def at(x, y):
+            return flat[rows, (y * GRID + x).reshape(b, -1)].reshape(b, 360, len(self.RADII), -1)
+
+        feat = (at(x0, y0) * ((1 - wx) * (1 - wy))[..., None] + at(x1, y0) * (wx * (1 - wy))[..., None]
+                + at(x0, y1) * ((1 - wx) * wy)[..., None] + at(x1, y1) * (wx * wy)[..., None])
+        z = feat.reshape(b, 360, -1)
+        for layer in self.ray.layers:
+            z = layer(z)
+        if self.roles:
+            return pts, z[..., 0], torch.sigmoid(z[..., 1]) * self.MAX_LEN, z[..., 2:]
+        return pts, z[..., 0], torch.sigmoid(z[..., 1]) * self.MAX_LEN
