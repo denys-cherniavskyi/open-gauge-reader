@@ -37,15 +37,15 @@ hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_
 
 | set | number |
 |---|---|
-| MeasureBench real, 546 single-needle, value | 246 right (45.1%) |
-| MeasureBench synthetic, 330 single-needle, value | 186 right (56.4%) |
-| Meter_Reading test, 302 frames | 90.7% within 2%, 96.7% within 5% |
-| RPM-10K, first 600 test photos | 16.2% within 1%, 27.0% within 2%, 41.7% within 5% |
+| MeasureBench real, 546 single-needle, value | 253 right (46.3%) |
+| MeasureBench synthetic, 330 single-needle, value | 185 right (56.1%) |
+| Meter_Reading test, 302 frames | 90.7% within 2%, 97.4% within 5% |
+| RPM-10K, first 600 test photos | 14.2% within 1%, 26.0% within 2%, 42.8% within 5% |
 | Gemini 2.5 Pro / GPT-5 on the same 546, value | 193 / 114 |
-| MeasureBench real, 546 single-needle, value and unit (the question's instrument used) | 230 right (42.1%) |
-| MeasureBench real, all 711 dial questions, value and unit | 232 right (32.6%); clocks, which the reader does not read, count as wrong |
+| MeasureBench real, 546 single-needle, value and unit (the question's instrument used) | 232 right (42.5%) |
+| MeasureBench real, all 711 dial questions, value and unit | 290 right (40.8%), the 118 clocks included (55 right) |
 
 With other versions of the libraries a photo or two may come out differently.
 
 `eval_units.py` scores answers already saved: run it after `eval_measurebench.py` and `read_kind.py`
-(`reproduce.sh` does). Its 232 goes to `compare_vlms.py` as `--ours-711`.
+(`reproduce.sh` does). Its 711 total goes to `compare_vlms.py` as `--ours-711`.

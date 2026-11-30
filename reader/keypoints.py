@@ -35,13 +35,11 @@ import mlx.nn as nn
 import mlx.optimizers as optim
 import numpy as np
 from geometry import arc_position, read_value
-from head_math import GRID, mirror  # noqa: F401 (moved; kept importable from here)
+from head_math import GRID, NAMES, mirror  # noqa: F401 (moved; kept importable from here)
 from metric import relative_error, summarize
 from mlx_vlm import load
 from PIL import Image
 from geometry import crop_box
-
-NAMES = ("max_end", "min_end", "center", "tip", "label_min", "label_second", "label_max")
 
 
 def targets(row: dict, source: Path) -> np.ndarray:

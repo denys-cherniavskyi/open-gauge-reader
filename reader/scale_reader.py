@@ -280,3 +280,66 @@ def scale_row(cands):
             if len(set(vals)) >= 3 and is_round_step(vals) and len(row) > len(best):
                 best = row
     return best
+
+
+# ---------------------------------------------------------------- a needle beyond the read numbers (v1.5)
+# (finding v1.5-8; designed on 277 photos with full labels, scripts/scale_fix.py; checked on RPM-10K 162 -> 165 of 600
+# and once on MeasureBench 250 -> 253 of 546). Applied to the reader's final answer only; everywhere else the value
+# stands as read.
+
+
+def _read_at(marks, t):
+    """read_v2's rule (fit "auto") at scale position t (degrees from the lowest number)."""
+    v = _line(marks, t, need_share=0.75)
+    return v if v is not None else _piecewise(marks, t)
+
+
+def beyond_numbers(center, tip, numbers, min_end=None):
+    """The scale value (before the printed multiplier) of a needle beyond the read numbers, or None where nothing
+    changes. numbers: (value, x, y) in the cut-out; min_end: the points head's low scale end in the cut-out.
+    1) The side of the gap between the scale's ends: a needle past the highest number goes to the low side when it
+       is past the middle of the gap, the gap's low edge being where read_v2's rule puts 0 below the lowest number
+       (when that number is above 0), not the lowest number itself.
+    2) The zero at the scale's low end: when the needle is below the lowest number v0 > 0, v0 is one or two scale
+       steps, and the low scale end lies in the gap at least 2 degrees below the lowest number and no further than
+       1.5 x the straight-line distance to 0, 0 is put at the scale end and the needle is read on the straight line
+       from there to v0 (not when the needle is more than 3 degrees below the scale end)."""
+    res = anchors([tuple(n) for n in numbers], center)
+    if not res or len(res[0]) < 2:
+        return None
+    marks, direction, start = res
+    last, v0 = marks[-1][0], marks[0][1]
+    t0 = (direction * (angle(tip, center) - start)) % 360
+    built = t0 - 360 if t0 > last + (360 - last) / 2 else t0  # read_v2's own gap rule
+    z = None
+    if v0 > 0:
+        a, b = _read_at(marks, 0.0), _read_at(marks, -10.0)
+        z = None if a == b else -a * 10.0 / (a - b)
+    t = built
+    if t0 > last and z is not None and last < 360 + z < 360:
+        t = t0 - 360 if t0 > (last + 360 + z) / 2 else t0
+    if min_end is not None and z is not None and t < 0:
+        vals = sorted({v for _, v in marks})
+        step = min(q - p for p, q in itertools.pairwise(vals))
+        zm0 = (direction * (angle(min_end, center) - start)) % 360
+        if v0 <= 2 * step * 1.000001 and zm0 > last:
+            zm = zm0 - 360
+            if 2 <= -zm <= 1.5 * -z and t >= zm - 3:
+                return v0 * (t - zm) / (-zm)
+    return None if t == built else _read_at(marks, t)
+
+
+def apply_beyond_numbers(answer: dict) -> dict:
+    """The reader's answer with beyond_numbers applied: the value replaced (times the printed multiplier, rounded as
+    the reader rounds) where it applies, the value before kept in raw["beyond_numbers"]; else the answer as it is."""
+    st, raw = answer.get("steps") or {}, answer.get("raw") or {}
+    if answer.get("value") is None or not st.get("numbers") or st.get("center") is None or st.get("tip") is None:
+        return answer
+    p4 = raw.get("p4")
+    v = beyond_numbers(st["center"], st["tip"], st["numbers"], p4[1] if p4 and len(p4) > 1 else None)
+    if v is None:
+        return answer
+    out = dict(answer)
+    out["value"] = round(v * (raw.get("multiplier") or 1.0), 3)
+    out["raw"] = {**raw, "beyond_numbers": {"value_before": answer["value"]}}
+    return out

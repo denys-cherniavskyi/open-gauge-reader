@@ -77,7 +77,7 @@ def main() -> None:
     args = ap.parse_args()
     if args.clock:
         from clock_reader import ClockReader
-        clocks = ClockReader(dial=W / "dial.safetensors", head=W / "clock_polar.safetensors")
+        clocks = ClockReader(dial=W / "clock_dial.safetensors", head=W / "clock_polar.safetensors")
         for photo in args.photos:
             print(json.dumps({"photo": str(photo), **clocks.read(photo)}), flush=True)
         return

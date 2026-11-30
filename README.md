@@ -48,7 +48,7 @@ mattered most: a dial generator, a coarse-to-fine window for the needle tip, kee
 of one row, five reads with the median kept, and a few photos labelled by hand. The full write-up, with
 related work, what we took from it, what did not work and why: [docs/story.md](docs/story.md).
 
-![Reads of this build on MeasureBench photos, with Gemini 2.5 Pro and GPT-5 answers to the same questions](docs/figures/examples.jpg)
+![Reads of the v1 build on MeasureBench photos, with Gemini 2.5 Pro and GPT-5 answers to the same questions](docs/figures/examples.jpg)
 
 ## Results
 
@@ -59,15 +59,15 @@ reproduces the paper's Table 2).
 
 | category | rule | this reader | Gemini 2.5 Pro | GPT-5 |
 |---|---|---|---|---|
-| real photos, single-needle dials (546) | value right | **246 (45.1%)** | 193 (35.3%) | 114 (20.9%) |
-| synthetic split, single-needle dials (330), never looked at while building | value right | **186 (56.4%)** | 87 (26.4%) | 56 (17.0%) |
+| real photos, single-needle dials (546) | value right | **253 (46.3%)** | 193 (35.3%) | 114 (20.9%) |
+| synthetic split, single-needle dials (330), never looked at while building | value right | **185 (56.1%)** | 87 (26.4%) | 56 (17.0%) |
 | real photos, clocks (118) | time right | **55 (46.6%)** | 24 (20.3%) | 12 (10.2%) |
-| real photos, all dial questions (711) | value and unit right | **287 (40.4%)** | 224 (31.5%) | 130 (18.3%) |
+| real photos, all dial questions (711) | value and unit right | **290 (40.8%)** | 224 (31.5%) | 130 (18.3%) |
 
 ![The same MeasureBench questions for all three systems](docs/figures/same-questions.png)
 
-- Real single-needle photos: right where Gemini 2.5 Pro is wrong on 141, the other way round on 88
-  (paired sign test, p < 0.001). On all 711 dial questions with the unit, clocks included: 160 and 97
+- Real single-needle photos: right where Gemini 2.5 Pro is wrong on 139, the other way round on 79
+  (paired sign test, p < 0.001). On all 711 dial questions with the unit, clocks included: 160 and 94
   (p < 0.001); before the clocks (v1.3, 232) it was on par, not above.
 - Clocks: 39 of the 67 questions asked to the minute and 16 of the 51 asked to the second (the reader
   gives no second yet; MeasureBench's rule reads `h:mm` as `h:mm:00`). Some clock rules were chosen
@@ -77,17 +77,37 @@ reproduces the paper's Table 2).
   the synthetic split is the clean comparison.
 - By kind: far ahead on pressure gauges and ammeters, behind on fuel gauges (0 of 14 against 11), which
   have "E", "½" and "F" instead of numbers ([chart](docs/figures/by-kind.png),
-  [where each one wins](docs/figures/examples-ours-right.jpg), [and loses](docs/figures/examples-gemini-right.jpg)).
-- Newer large models: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 40.4% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
+  [where each one wins](docs/figures/examples-ours-right.jpg), [and loses](docs/figures/examples-gemini-right.jpg), on the v1 build).
+- Newer large models: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 40.8% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
   Gemini 2.5 Pro and GPT-5, so only those two are compared question by question.
+
+**v1.5 against v1.4, on the same sets.** Two changes: the dial head fine-tuned on the dataset's real photos,
+and the scale step for a needle beyond the scale numbers it read. The development photos are 112 of the dataset's
+with a second pointer or two scales, which no head trained on. The rules were chosen on them, so read those two rows as
+favouring v1.5.
+
+| set | rule | v1.4 | v1.5 |
+|---|---|---|---|
+| development photos (112) | needle within 5° of the labelled tip | 33.9% | **43.8%** |
+| the same, those with a reading | reading within 2% of the scale (without the scale step) | 36.5% | **47.6%** |
+| MeasureBench real photos, single-needle (546) | value right | 246 | 253 |
+| MeasureBench synthetic, single-needle (330) | value right | 186 | 185 |
+| MeasureBench real photos, all dials (711) | value and unit right | 287 | 290 |
+| RPM-10K, first 600 test photos | within 1% / 2% / 5% / 10% | 16.2% / 27.0% / 41.7% / 50.0% | 14.2% / 26.0% / 42.8% / 53.2% |
+| drawn gauges, Meter_Reading test (302) | within 2% / 5% | 90.7% / 96.7% | 90.7% / 97.4% |
+
+Only the development photos move clearly. On the benchmarks the differences are within noise: with the new dial
+box alone, 58 of the 546 are right only with it and 54 only with v1.4's. It finds more gauges roughly and fewer
+exactly, so on RPM-10K within 1% this build is now below Gemini 2.5 Pro's 15.8%. The scale step adds 3 of the 546
+on v1.5's answers; on v1.4's it would have taken 3 away.
 
 As error within a share of the scale span:
 - drawn gauges, [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) test
-  (302 frames): 90.7% within 2%, 96.7% within 5%;
+  (302 frames): 90.7% within 2%, 97.4% within 5%;
 - [RPM-10K](https://github.com/Event-AHU/DialBench) ([paper](https://arxiv.org/abs/2511.21982)), first 600
-  test photos (research use only; nothing here was trained on it): 16.2% within
-  1%, 27.0% within 2%, 41.7% within 5%, 50.0% within 10% (Gemini 2.5 Pro: 15.8% within 1% on the whole
-  test set, from the DialBench paper).
+  test photos (research use only; nothing here was trained on it): 14.2% within
+  1%, 26.0% within 2%, 42.8% within 5%, 53.2% within 10% (Gemini 2.5 Pro: 15.8% within 1% on the whole
+  test set, from the DialBench paper; v1.4 read 16.2%, 27.0%, 41.7% and 50.0%).
 
 Clocks on the test split of [TickTockVQA](https://huggingface.co/datasets/Jaeha-Choi/TickTockVQA)
 ([paper](https://arxiv.org/abs/2603.08011); measurement only, nothing here was trained on it): 4,815 of its
@@ -129,7 +149,7 @@ The two backends are the same model but not the same arithmetic (MLX computes th
 bfloat16, PyTorch on the CPU in float32). Fed the same dial cut-out, their points agree within about a
 pixel of 512 (median; up to tens of pixels where a head is unsure). A whole read is more sensitive: a
 dial box a few pixels off cuts a slightly different cut-out, and the text recognition and the vote can
-go another way. On the first 40 MeasureBench photos PyTorch read 17 right and MLX 16, with the same
+go another way. On the first 40 MeasureBench photos PyTorch read 21 right and MLX 21, with the same
 answer on 22. On the 118 clocks (three reads) PyTorch read 54 right and MLX 55, with the same time on
 62 and another within a minute on 25 more. The numbers in this README are the MLX build's.
 
@@ -220,7 +240,7 @@ Pillow) with any fonts, and redraws the batches the released weights learnt from
 
 ### Clocks
 
-1. **Dial.** The same dial head and cut-out.
+1. **Dial.** The dial head of v1.4 (`clock_dial.safetensors`; the clock rules were chosen with it) and the same cut-out.
 2. **Clock head.** On the cut-out, a head marks the centre and the 12, 3, 6 and 9 marks, and says for
    each of 360 directions around the centre whether a hand lies along it and how long it is. The hands
    are the peaks over the directions, so two or three hands are never averaged into one.
@@ -238,7 +258,8 @@ Pillow) with any fonts, and redraws the batches the released weights learnt from
 | part | trained on |
 |---|---|
 | base encoder | [SmolVLM-256M](https://huggingface.co/HuggingFaceTB/SmolVLM-256M-Instruct) (Apache-2.0), frozen |
-| dial, 7-point, number-map, needle-line heads | [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) (Apache-2.0) and generated dials |
+| dial head | [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) (Apache-2.0) and generated dials, then (v1.5) the dial boxes of the open photos of [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints); clocks keep the first one |
+| 7-point, number-map, needle-line heads | [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) (Apache-2.0) and generated dials |
 | 4-point head | the same, plus open photos labelled by hand ([Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints)) |
 | tip window | generated dials |
 | number reader | generated numbers and windows of open photos |
@@ -265,8 +286,9 @@ Every head's training command, its data, and how close a retrained head gets to 
 This repository grows in tagged versions; earlier tags stay available. What is done is under
 [Versions](#versions); this is what comes next.
 
-- **v1.5: the main needle and two scales,** with more hand-labelled photos in the dataset.
-- **v1.6: linear scales.**
+- **v1.6: scales and the main needle:** two scales on one dial, a scale read from part of its numbers, fuel
+  gauges, and the main needle where there are two; with more hand-labelled photos in the dataset.
+- **v1.7: linear scales.**
 - **v2.0: one model, no code.** A student (SmolVLM-256M) learns "photo and question in, answer out" from
   generated dials and from the reader's confident answers on open photos, and is measured against the
   reader on the same sets. Its weights go to a Hugging Face model repository; the teacher's labels to a
@@ -298,6 +320,12 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.5:** the dial head fine-tuned on the dataset's real photos (`weights/dial.safetensors`; training step
+  3f); clocks keep the first one (`weights/clock_dial.safetensors`). A needle beyond the scale numbers it read is
+  read with one more scale step instead of a straight line through the lowest numbers
+  (`reader/scale_reader.py`, `beyond_numbers`). Real single-needle photos 253 of 546 (from 246), all 711 dial
+  questions 290 (from 287): within noise; on the 112 development photos the needle is right on 43.8% (from 33.9%). Tests
+  cover 71% of the code on the CI (from 26% in v1.3). The main needle and two scales, planned for v1.5, move to v1.6.
 - **v1.4.1:** the clocks get their own figures in `docs/story.md` §5.4 (Figs. 9-11): MeasureBench's clocks by
   what the question asks, TickTockVQA next to its paper's numbers, and reads drawn on clocks held out from
   training. Figures 5 and 7 show the 711 with the clocks. Weights and numbers are those of v1.4.

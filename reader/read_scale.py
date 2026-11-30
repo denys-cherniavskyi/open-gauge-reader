@@ -17,15 +17,18 @@ usage: read_scale.py --points runs/<keypoints run> --out runs/<name> [--data dat
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import re
 import tempfile
 import time
 from pathlib import Path
 
-from mlx_vlm import generate, load
-from mlx_vlm.prompt_utils import apply_chat_template
 from PIL import Image
+
+if importlib.util.find_spec("mlx"):  # the language model needs MLX; without it (the Linux CI) the number rules still import
+    from mlx_vlm import generate, load
+    from mlx_vlm.prompt_utils import apply_chat_template
 
 QUESTION = "What number is written in this image? Answer with the number only."
 _NUMBER = re.compile(r"[-+−]?\d+(?:[.,]\d+)?")

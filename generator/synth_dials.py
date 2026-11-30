@@ -12,7 +12,8 @@ in the frame, light, glare, blur, noise, JPEG.
 Labels are exact because the dial is drawn from them: the points the heads
 learn (max_end, min_end = outer ends of the highest and lowest ticks, the
 pivot, the needle tip, and the low, second and high printed numbers), the face
-box, the value and the range, and every printed number with its place.
+box, the value and the range, every printed number with its place, and the tips
+of the other pointers if any (marker_tips, frame pixels like the points).
 
 Fonts: --fonts takes a folder of .ttf/.otf files (or a comma-separated list). Without it the
 generator uses the system's fonts: the macOS list below (the one the released weights were trained
@@ -112,7 +113,7 @@ def pick_scale(rng: random.Random, most: int = 10) -> dict:
         else:
             start = step * rng.randint(1, 3)
         values = [start + i * step for i in range(n + 1)]
-        decimals = max(0, -int(math.floor(math.log10(step) + 1e-9))) if step < 1 else 0
+        decimals = max(0, -math.floor(math.log10(step) + 1e-9)) if step < 1 else 0
         if step in (0.25, 2.5, 25, 250) and step < 1:
             decimals = 2
         elif step == 2.5:
@@ -356,8 +357,12 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
         img.alpha_composite(sh, (int(base * 0.6), int(base * 0.8)))
         d = ImageDraw.Draw(img)
     # A second, thinner pointer (a red max/drag pointer or a set-point hand),
-    # at another value, under or over the main needle. Only the main needle is
-    # labelled. Drawn only when asked, so older seeds draw the same dials.
+    # at another value, under or over the main needle. The main needle is the
+    # labelled tip; the pointers' tips are saved apart (marker_tips, every
+    # pointer drawn). Drawn only when asked, so older seeds draw the same dials.
+    # With --real-markers a dial missing the first draw gets a second chance
+    # below (the older kind of pointer): the share of dials with a pointer is
+    # 1 - (1 - S)^2, 0.84 for S = 0.6 (kept so that seeds draw the same dials).
     second = None
     markers = []
     if real_markers and second_share > 0 and rng.random() < second_share:
@@ -603,7 +608,8 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--panel-share", type=float, default=0.0, help="share of panel meters")
-    ap.add_argument("--second-needle-share", type=float, default=0.0, help="share of dials with a second pointer")
+    ap.add_argument("--second-needle-share", type=float, default=0.0,
+                    help="share of dials with a second pointer (with --real-markers: 1 - (1 - S)^2, see draw_dial)")
     ap.add_argument("--real-markers", action="store_true",
                     help="needle and pointer colours as on real gauges: dark main needle, red/orange set-point or drag pointers, "
                          "one or two, a drag pointer often just past the needle")

@@ -21,9 +21,9 @@ question ids and our answers: no question text, no images.
 - `decision` is the router's `answer` or `check`; `reads_spread_steps` is how far the five reads
   differ, in steps of the scale (§6.3 of [docs/story.md](../docs/story.md)).
 
-Totals, the same as the README: real photos, 546 single-needle, value 246 from the picture alone and
-254 with the question, value and unit 230; the 118 clocks 55; all 711 dial questions, value 312, value and unit 287;
-synthetic split, 330 single-needle, value 186.
+Totals of v1.5, the same as the README: real photos, 546 single-needle, value 253 from the picture alone and
+261 with the question, value and unit 232; the 118 clocks 55; all 711 dial questions, value 320, value and unit 290;
+synthetic split, 330 single-needle, value 185. The answers of earlier versions are in the files at their tags.
 
 Rebuilt by `evaluation/eval_measurebench.py`, `read_kind.py`, `eval_clock_reader.py` and `eval_units.py` (`evaluation/reproduce.sh`).
 Licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

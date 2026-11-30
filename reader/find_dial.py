@@ -12,17 +12,20 @@ usage: find_dial.py --out runs/<name> [--epochs 300]
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import time
 from pathlib import Path
 
-import mlx.core as mx
-import mlx.nn as nn
-import mlx.optimizers as optim
 import numpy as np
-from keypoints import Head, features
-from mlx_vlm import load
 from PIL import Image
+
+if importlib.util.find_spec("mlx"):  # training needs MLX; without it (the Linux CI) face_box, corners and iou still import
+    import mlx.core as mx
+    import mlx.nn as nn
+    import mlx.optimizers as optim
+    from keypoints import Head, features
+    from mlx_vlm import load
 
 
 def face_box(source: Path, rid: str) -> tuple[list[float], tuple[int, int]]:

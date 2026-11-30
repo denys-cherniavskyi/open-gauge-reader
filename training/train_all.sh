@@ -78,13 +78,18 @@ H="--dial $OUT/dial/dial.safetensors --points4 $OUT/points/points4.safetensors -
 [ -f $OUT/fp-test/answers.jsonl ] || $PY reader/full_pipeline.py $H --data data/sft/test.jsonl $LIM --out $OUT/fp-test
 [ -f $OUT/router/router.json ] || $PY reader/router.py --runs $OUT/fp-valid $OUT/fp-test --out $OUT/router
 
+step "3f. dial head, fine-tuned on the dataset's real boxes (v1.5)"
+[ -f $OUT/dial-real/dial.safetensors ] || $PY training/train_heads.py --what dial --sources meter synth open --init $OUT/dial/dial.safetensors \
+  --epochs "$(ep 30)" --lr 3e-4 ${LIM:---limit 800} --out $OUT/dial-real
+
 # ---- 5. one folder with the released names ----
 step "5. weights folder"
 W=$OUT/weights
 mkdir -p $W/router
-cp $OUT/dial/dial.safetensors $OUT/points/points7.safetensors $OUT/numbers/numbers.safetensors $OUT/numbers/needle.safetensors \
+cp $OUT/dial-real/dial.safetensors $OUT/points/points7.safetensors $OUT/numbers/numbers.safetensors $OUT/numbers/needle.safetensors \
    $OUT/tipwin/tipwin.safetensors $OUT/reader/reader.safetensors $OUT/tachometer/tachometer.json $OUT/clock/clock_polar.safetensors $W/
 cp $OUT/points4-hand/points4.safetensors $W/points4.safetensors
+cp $OUT/dial/dial.safetensors $W/clock_dial.safetensors  # v1.5: clocks keep the dial head of 2a
 cp $OUT/router/router.json $W/router/router.json
 echo "done -> $W"
 echo "  GAUGE_WEIGHTS=$W $PY read.py photo.jpg"

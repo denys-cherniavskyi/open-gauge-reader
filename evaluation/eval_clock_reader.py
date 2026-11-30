@@ -32,7 +32,8 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     w = Path(args.weights)
-    reader = ClockReader(dial=w / "dial.safetensors", head=w / "clock_polar.safetensors")
+    dial = w / "clock_dial.safetensors"  # v1.5: clocks keep the v1.4 dial head; a run folder has only dial.safetensors
+    reader = ClockReader(dial=dial if dial.exists() else w / "dial.safetensors", head=w / "clock_polar.safetensors")
     qs = clock_questions()[: args.limit or None]
     answers, per, kept = {}, [], {}
     for k, q in enumerate(qs, 1):

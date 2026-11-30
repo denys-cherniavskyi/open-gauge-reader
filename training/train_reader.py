@@ -30,19 +30,23 @@ from pathlib import Path as _Path
 sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
+import importlib.util
 import json
 import random
 import time
 from pathlib import Path
 
-import mlx.core as mx
-import mlx.nn as nn
-import mlx.optimizers as optim
 import numpy as np
-from mlx_vlm import load
+from head_math import CHARS, END, SLOTS, WINDOW, decode, window  # noqa: F401 (as heads.py has them; kept importable from here)
 from PIL import Image
-from train_fraction import pooled
-from heads import CHARS, END, SLOTS, WINDOW, NumberReader, decode, window  # noqa: E402,F401
+
+if importlib.util.find_spec("mlx"):  # training needs MLX; without it (the Linux CI) the labels, windows and degrading still import
+    import mlx.core as mx
+    import mlx.nn as nn
+    import mlx.optimizers as optim
+    from mlx_vlm import load
+    from train_fraction import pooled
+    from heads import NumberReader
 
 ROOT = Path(__file__).resolve().parent.parent
 

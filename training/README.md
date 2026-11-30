@@ -67,6 +67,7 @@ The 7-point head is the release's; its 4-point head is only the starting point o
 | 3b | (no head) read the open photos | `read_folder.py --dial <2a> --points4 <2b> --points7 <2b> --numbers <2c>` | the photos of 1c, read with the heads of step 2; keeps everything the reader found |
 | 3c | number reader (`reader.safetensors`) | `build_reader_windows.py --runs open=<3b>`, then `train_reader.py --real <those windows> --aug 0.5 --epochs 40` | generated numbers + windows of the photos where text recognition found a believable row of scale numbers (evenly spaced, a round step) |
 | 3d | tachometer (`tachometer.json`) | `kind_head.py --open-run <3b>` (with `--mb-run <a MeasureBench run>` it also checks itself there) | the photos of 3b, weak labels from their titles and instrument kinds |
+| 3f | dial, fine-tuned on real boxes (`dial.safetensors`; v1.5) | `train_heads.py --what dial --sources meter synth open --init <2a>/dial.safetensors --epochs 30 --lr 3e-4 --limit 800` | as 2a + the dial boxes of the dataset's real photos (Open Analog Gauge Keypoints v1.1, each twice; one in ten kept for validation; the 112 flagged `second_pointer` or `two_scales` never train), 800 frames of each source; clocks keep the head of 2a (`clock_dial.safetensors`) |
 | 3e | clock head (`clock_polar.safetensors`) | `train_clock_polar.py --data data/clocks-v2 --train 4800 --valid 600 --epochs 40 --dataset data/open-gauge-keypoints --real-valid 30 --real-repeat 4` | 4,800 generated clocks + the dataset's clocks (v1.1): 124 OpenImages clocks (30 more held out) and 143 Commons clocks, each four times; the best epoch on 600 generated clocks |
 
 ### 4. Router (`router/router.json`)
@@ -89,7 +90,7 @@ test parts, which no head learnt from.
 ### 5. Weights folder
 
 `train_all.sh` copies the files into `runs/train/weights/` under the names of `../weights/`: the
-4-point head from 3a, everything else from where it was made.
+4-point head from 3a, the dial head from 3f (and that of 2a as `clock_dial.safetensors`), everything else from where it was made.
 
 ## How close you get to the released weights
 

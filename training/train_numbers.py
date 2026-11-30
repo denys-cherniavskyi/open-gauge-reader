@@ -32,22 +32,25 @@ from pathlib import Path as _Path
 sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
+import importlib.util
 import json
 import random
 import time
 from pathlib import Path
 
-import mlx.core as mx
-import mlx.nn as nn
-import mlx.optimizers as optim
 import numpy as np
 from full_pipeline import encode
-from keypoints import GRID
-from mlx_vlm import load
+from head_math import GRID, _ray_sum, needle_angle, peaks  # noqa: F401 (as heads.py has them; kept importable from here)
 from PIL import Image
 from prepare import crop_box
 from train_heads import jittered
-from heads import NumberMap, _ray_sum, needle_angle, peaks  # noqa: E402,F401
+
+if importlib.util.find_spec("mlx"):  # training needs MLX; without it (the Linux CI) the target maps and data readers still import
+    import mlx.core as mx
+    import mlx.nn as nn
+    import mlx.optimizers as optim
+    from heads import NumberMap
+    from mlx_vlm import load
 
 ROOT = Path(__file__).resolve().parent.parent
 SIGMA = 0.8

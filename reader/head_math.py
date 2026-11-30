@@ -18,6 +18,9 @@ GRID = 32  # the encoder's 32x32 grid of patches for a 512x512 cut-out
 
 # ---------------------------------------------------------------- points (keypoints.py)
 
+NAMES = ("max_end", "min_end", "center", "tip", "label_min", "label_second", "label_max")  # the points heads' points, in order
+
+
 def mirror(center, min_end):
     """The upper tick end as the mirror image of the lower one across the dial's vertical.
 

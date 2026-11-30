@@ -23,26 +23,29 @@ usage: full_pipeline.py --dial runs/<find_dial run> --points4 runs/<4-point run>
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import statistics
 import tempfile
 import time
 from pathlib import Path
 
-import mlx.core as mx
 import numpy as np
 from geometry import read_value
-from keypoints import Head, mirror
 from metric import relative_error, summarize
-from mlx_vlm import generate, load
-from mlx_vlm.prompt_utils import apply_chat_template
 from PIL import Image
 from geometry import crop_box
 from head_math import scale_checks, self_checks  # noqa: F401 (moved; kept importable from here)
 from read_scale import BOX, QUESTION, choose_low, first_number
-from find_dial_center import CenterSize, to_corners
 from scale_reader import numbers_v2, numbers_with_confidence, read_v2, run_ocr
 from scale_reader import read as read_by_numbers
+
+if importlib.util.find_spec("mlx"):  # the heads and the language model need MLX; without it (the Linux CI) the module still imports
+    import mlx.core as mx
+    from keypoints import Head, mirror
+    from mlx_vlm import generate, load
+    from mlx_vlm.prompt_utils import apply_chat_template
+    from find_dial_center import CenterSize, to_corners
 
 
 def encode(vision, image: Image.Image) -> mx.array:

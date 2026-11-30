@@ -26,23 +26,27 @@ from pathlib import Path as _Path
 sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
+import importlib.util
 import json
 import random
 import time
 from pathlib import Path
 
-import mlx.core as mx
-import mlx.nn as nn
-import mlx.optimizers as optim
 import numpy as np
 from find_dial import iou
-from find_dial_center import CenterSize, target, to_corners
 from geometry import arc_position
 from full_pipeline import encode
-from keypoints import NAMES, Head
-from mlx_vlm import load
+from head_math import NAMES, to_corners
 from PIL import Image
 from prepare import crop_box
+
+if importlib.util.find_spec("mlx"):  # training needs MLX; without it (the Linux CI) the data and scoring helpers still import
+    import mlx.core as mx
+    import mlx.nn as nn
+    import mlx.optimizers as optim
+    from find_dial_center import CenterSize, target
+    from keypoints import Head
+    from mlx_vlm import load
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -195,6 +199,66 @@ def rpmtip_rows(split: str) -> list[dict]:
     return rows
 
 
+OPEN_REPEAT = 2
+
+
+def open_rows(split: str) -> list[dict]:
+    """The open dataset's real photos with a labelled dial box (Open Analog Gauge Keypoints v1.1), for the dial head
+    (v1.5: the released one saw only Meter_Reading and generated dials, and on the 112 development photos its box is
+    off - IoU under 0.5 - on 40). Every 10th photo by id hash is validation; the 112 photos flagged second_pointer or
+    two_scales are the test and never train. Points are not used (NaN)."""
+    import hashlib
+    ds = ROOT / "data" / "open-gauge-keypoints"  # where training/README.md step 1c downloads it
+    ds = ds if ds.exists() else ROOT / "data" / "release" / "build" / "open-gauge-keypoints"
+    nan = (float("nan"), float("nan"))
+    rows = []
+    for line in (ds / "labels.jsonl").read_text().splitlines():
+        r = json.loads(line)
+        b = r.get("dial_box_xyxy")
+        if not b:
+            continue
+        if r.get("second_pointer") or r.get("two_scales"):
+            part = "test"
+        else:
+            part = "valid" if int(hashlib.md5(r["id"].encode()).hexdigest(), 16) % 10 == 0 else "train"
+        if part != split:
+            continue
+        rows.append({"id": r["id"], "frame": ds / r["file_name"], "face_box": [b[0], b[1], b[2] - b[0], b[3] - b[1]], "points": [nan] * 7})
+    return rows * OPEN_REPEAT if split == "train" else rows
+
+
+FUEL_REPEAT = 8
+
+
+def fuel_split() -> dict[str, str]:
+    """The fuel gauges the helpers labelled with a reading (data/labeling-fuel/labels_claude.json, not `not_fuel`),
+    split once (30.11, before any training): ids sorted, shuffled with seed 30; the first 20 are the test, the next 10
+    the validation, the rest train."""
+    labels = json.loads((ROOT / "data" / "labeling-fuel" / "labels_claude.json").read_text())
+    ids = sorted(k for k, v in labels.items() if not (v.get("flags") or {}).get("not_fuel") and v.get("reading") is not None)
+    random.Random(30).shuffle(ids)
+    return {k: ("test" if i < 20 else "valid" if i < 30 else "train") for i, k in enumerate(ids)}
+
+
+def fuel_rows(split: str) -> list[dict]:
+    """Fuel gauges (v1.5): the helpers' box, and as the 4 points F (max_end), E (min_end),
+    the pivot and the tip; a point they did not mark is NaN (not taught). Each training photo is seen FUEL_REPEAT times,
+    the point head's cut-outs each with their own random shift."""
+    base = ROOT / "data" / "labeling-fuel"
+    labels = json.loads((base / "labels_claude.json").read_text())
+    nan = (float("nan"), float("nan"))
+    rows = []
+    for fid, part in fuel_split().items():
+        if part != split:
+            continue
+        v = labels[fid]
+        b = v["box"]
+        pts = [tuple(v[m]) if v.get(m) else nan for m in ("full", "empty", "pivot", "tip")]
+        rows.append({"id": fid, "frame": base / "task" / f"{fid}.jpg", "face_box": [b[0], b[1], b[2] - b[0], b[3] - b[1]],
+                     "points": pts + [nan] * 3})
+    return rows * FUEL_REPEAT if split == "train" else rows
+
+
 SOURCES = {
     "meter": meter_rows,
     "synth": synth_rows,
@@ -208,6 +272,8 @@ SOURCES = {
     "hand": hand_rows,
     "hand2": hand2_rows,
     "rpmtip": rpmtip_rows,
+    "open": open_rows,
+    "fuel": fuel_rows,
 }
 
 
@@ -268,10 +334,14 @@ def main() -> None:
     ap.add_argument("--hand-tip-only", action="store_true", help="hand labels teach only the pivot and the tip")
     ap.add_argument("--init", help="start the 4-point head from these weights (fine-tune) instead of from scratch")
     ap.add_argument("--hand2-repeat", type=int, default=4, help="training windows per round-2/3 hand-labelled photo")
+    ap.add_argument("--open-repeat", type=int, default=2, help="copies of each open-dataset training photo (dial head)")
+    ap.add_argument("--fuel-repeat", type=int, default=8, help="copies of each fuel-gauge training photo")
     args = ap.parse_args()
-    global HAND_TIP_ONLY, HAND2_REPEAT
+    global HAND_TIP_ONLY, HAND2_REPEAT, OPEN_REPEAT, FUEL_REPEAT
+    FUEL_REPEAT = args.fuel_repeat
     HAND_TIP_ONLY = args.hand_tip_only
     HAND2_REPEAT = args.hand2_repeat
+    OPEN_REPEAT = args.open_repeat
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -310,6 +380,11 @@ def main() -> None:
             # Fine-tune from a head that already works: from scratch the scale-end
             # point sometimes collapses early and never recovers.
             head.load_weights(args.init)
+            for split in ("valid", "test"):
+                for src in [x for x in args.sources if (split, x) in data]:
+                    _, f, t, extra = data[(split, src)]
+                    summary.setdefault("before training (the --init head)", {}).setdefault(src, {})[f"{name} {split}"] = score(
+                        head, f, t, extra, args.what, 4 if name == "points4" else 7, full=True)
         k = 4 if name == "points4" else 7
         optimizer = optim.AdamW(learning_rate=args.lr, weight_decay=1e-4)
         if args.what == "points":
@@ -339,6 +414,9 @@ def main() -> None:
         for src in [s for s in args.sources if ("test", s) in data]:
             _, f, t, extra = data[("test", src)]
             summary["by_source"].setdefault(src, {})[name] = score(head, f, t, extra, args.what, k, full=True)
+        for src in [s for s in args.sources if ("valid", s) in data]:
+            _, f, t, extra = data[("valid", src)]
+            summary["by_source"].setdefault(src, {})[f"{name} valid"] = score(head, f, t, extra, args.what, k, full=True)
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 
@@ -352,6 +430,7 @@ def score(head, f, t, extra, what: str, k: int, full: bool = False):
         return {
             "n": len(ious),
             "iou_median": round(float(np.median(ious)), 3),
+            "iou_share_ge_0.5": round(float(np.mean(ious >= 0.5)), 3),
             "iou_share_ge_0.75": round(float(np.mean(ious >= 0.75)), 3),
             "iou_share_lt_0.3": round(float(np.mean(ious < 0.3)), 3),
         }

@@ -1,6 +1,6 @@
 """The clock reader (v1.4): a photo of an analog clock in, the time out.
 
-    reader = ClockReader(dial="weights/dial.safetensors", head="weights/clock_polar.safetensors")
+    reader = ClockReader(dial="weights/clock_dial.safetensors", head="weights/clock_polar.safetensors")
     reader.read("clock.jpg")
     -> {"time": "10:08:37", "hour": 10, "minute": 8, "second": 37, "margin": 4.2, ...}
 

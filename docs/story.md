@@ -21,7 +21,9 @@ Gemini 2.5 Pro (40.4% vs 31.5%, p < 0.001) and of a 4B vision-language model fin
 slightly moved dial boxes is the most robust single gain we found, and the agreement of the reads
 is the best confidence signal (AUC 0.75 on the real photos). We release the code, the weights, the labelling page, and
 Open Analog Gauge Keypoints: 758 openly licensed real photos with needle keypoints, labelled by a
-person and by Claude, and 297 clocks with their centre and hand tips.
+person and by Claude, and 297 clocks with their centre and hand tips. v1.5 fine-tunes the dial head on those
+real photos: on 112 held-out photos with a second pointer or two scales the needle is found on 43.8% instead of 33.9%,
+while the benchmark numbers move within noise (253 of the 546, 290 of the 711).
 
 ![Figure 1. Share of MeasureBench's 546 single-needle real photos read right after each step.](figures/progress.png)
 
@@ -357,7 +359,7 @@ recogniser misses.
 
 118 of the 711 dial questions are clocks, and 51 of them ask for the second. Up to v1.3 the reader did not
 read them and they counted as wrong; a first clock head failed (§6.4). The clock reader of v1.4 uses the
-same frozen encoder, the same dial head and the same open text recognition, with one more head of about
+same frozen encoder, the same dial head (v1.5 keeps that of v1.4 for clocks) and the same open text recognition, with one more head of about
 3 MB:
 
 1. **Hands as directions.** On the dial cut-out the head marks the centre and the 12, 3, 6 and 9 marks, and
@@ -414,6 +416,46 @@ give the second back: worse on everything but the film frames. Turning the dial 
 12, 3, 6 and 9 marks, and moving the centre to where its 12-6 and 3-9 lines cross: both worse than the
 numerals alone. A lower threshold for the hand peaks helped a little with one read and is not yet measured
 with three.
+
+### 5.5 The dial box on real photos, and one more scale step (v1.5)
+
+v1.5 was planned to read the main needle where a gauge has two, and the right one of two scales. A needle
+head built like the clock head (directions around the centre, with a role per peak) helped on the development
+photos but not on MeasureBench, and not on top of the change below; it was left out. The development photos are
+the dataset's 112 with a second pointer or two scales (§7), which no head trained on; the choices below were made
+on them, so their numbers favour v1.5. Two changes went in:
+
+1. **The dial box learnt from real photos.** The dial head had seen only drawn and generated dials. Fine-tuned
+   on the dial boxes of the dataset's other real photos, it puts the needle within 5° of the labelled tip on 43.8%
+   of the 112 (from 33.9%), and the reading within 2% of the scale on 47.6% of those that have one (from 36.5%). Clocks
+   keep the first dial head, which their rules were chosen with.
+2. **One more scale step past the numbers.** Where the zero is not read, the reader extended its line through
+   the lowest numbers; near zero that reads too high, since many scales are compressed at their start. Now a
+   needle below the lowest read number, when that number is one or two scale steps, is read on the line from the
+   scale's low end found by the point head; and the side of the gap between the scale's ends is judged from
+   where the reader's own line puts zero. Designed on the 277 photos labelled in full by a person (§7): right
+   within 2% of the scale on 96 instead of 87; on the 110 of them the point head never trained on, 21
+   instead of 20.
+
+| set | rule | v1.4 | v1.5 |
+|---|---|---|---|
+| development photos (112) | needle within 5° of the labelled tip | 33.9% | **43.8%** |
+| MeasureBench real, single-needle (546) | value right | 246 | 253 |
+| MeasureBench synthetic, single-needle (330) | value right | 186 | 185 |
+| MeasureBench real, all dials (711) | value and unit right | 287 | 290 |
+| RPM-10K, first 600 test photos | within 1% / 2% / 5% / 10% | 16.2% / 27.0% / 41.7% / 50.0% | 14.2% / 26.0% / 42.8% / 53.2% |
+| Meter_Reading test (302) | within 2% / 5% | 90.7% / 96.7% | 90.7% / 97.4% |
+
+Only the development photos move clearly; on the benchmarks the differences are within noise. With the new dial
+box alone, 58 of the 546 are right only with it and 54 only with the old one. It finds more gauges roughly and
+fewer exactly: on RPM-10K within 1% of the scale this build reads 14.2%, below Gemini 2.5 Pro's 15.8% (v1.4:
+16.2%). The scale step is no clearer: on v1.5's answers it adds 3 of the 546, on v1.4's it would have taken 3
+away.
+
+**Fuel gauges** (0 of 14 by the numbers, §5.3) were tried too. A rule that reads the needle between the E and F
+marks is right on 81 of 85 fuel gauges labelled by Claude helpers, with their pivot, tip and marks, and on 26
+of 86 with the reader's own: the dial box and the points are off on these dials. Dial and point heads fine-tuned on 56 of them
+read 6 of 20 held-out ones right, against 7 for the rule on the reader's own points, so they did not go in.
 
 ## 6. Analysis
 
@@ -531,9 +573,10 @@ That is what made it work, and it is also its limit.
 
 ## 10. Next
 
-This text describes v1.4 of the repository (v1.4 added the clocks, §5.4), which grows in tagged versions;
-earlier tags stay available. Next, v1.5 reads the main needle and two
-scales, with more hand-labelled photos in the dataset; v1.6 linear scales. v2.0 distils the reader into one
+This text describes v1.5 of the repository (v1.4 added the clocks, §5.4; v1.5 the dial box on real photos,
+§5.5), which grows in tagged versions; earlier tags stay available. Next, v1.6 reads scales and the main needle:
+two scales on one dial, a scale read from part of its numbers, fuel gauges, the main needle where there are two,
+with more hand-labelled photos in the dataset; v1.7 linear scales. v2.0 distils the reader into one
 small model that answers from the photo and the question alone, with no hand-written code: a student
 (SmolVLM-256M) learns from generated dials and from the reader's confident answers on open photos, and is
 measured against the reader on the same sets.
@@ -541,7 +584,7 @@ measured against the reader on the same sets.
 ## 11. Release
 
 - Code and weights: [open-gauge-reader](https://github.com/denys-cherniavskyi/open-gauge-reader),
-  Apache-2.0 (27.9 MB of weights; the base encoder downloads from Hugging Face).
+  Apache-2.0 (31.1 MB of weights; the base encoder downloads from Hugging Face).
 - Dataset: [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints).
 - Demo: a [Hugging Face Space](https://huggingface.co/spaces/denys-cherniavskyi/open-gauge-reader) reads a photo
   in the browser, with the PyTorch backend on a CPU.

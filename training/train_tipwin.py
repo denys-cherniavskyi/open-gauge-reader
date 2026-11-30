@@ -28,19 +28,22 @@ from pathlib import Path as _Path
 sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
+import importlib.util
 import json
 import math
 import random
 import time
 from pathlib import Path
 
-import mlx.core as mx
 import numpy as np
 from full_pipeline import encode
-from mlx_vlm import load
+from head_math import SIDE, tip_window  # noqa: F401 (as heads.py has them; kept importable from here)
 from PIL import Image
 from train_numbers import peaks, target_map, train_map
-from heads import SIDE, tip_window  # noqa: E402,F401
+
+if importlib.util.find_spec("mlx"):  # training needs MLX; without it (the Linux CI) the data readers still import
+    import mlx.core as mx
+    from mlx_vlm import load
 
 ROOT = Path(__file__).resolve().parent.parent
 

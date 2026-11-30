@@ -1,5 +1,5 @@
-# Every push and pull request: ruff, the tests (the slow ones read two photos with PyTorch on the CPU), and
-# every number of docs/story.md and README.md traced to audit/paper_numbers.json by osaudit.
+# Every push and pull request: ruff, the tests (the slow ones read two photos with PyTorch on the CPU) with a floor
+# on their line coverage, and every number of docs/story.md and README.md traced to audit/paper_numbers.json by osaudit.
 name: checks
 on:
   push:
@@ -15,6 +15,8 @@ jobs:
           python-version: "3.12"
       - name: The reader, PyTorch on the CPU
         run: pip install -r requirements-torch.txt -r requirements-dev.txt
+      - name: Line coverage, for this check only
+        run: pip install coverage==7.17.5
       - name: The text recognition, in its own environment
         run: |
           python -m venv .venv-ocr
@@ -24,7 +26,14 @@ jobs:
           path: ~/.cache/huggingface
           key: hf-smolvlm-256m-instruct-d039ab0
       - run: ruff check .
-      - run: pytest -m "slow or not slow"
+      # All the tests, with line coverage of the whole package. Here, without MLX, the training runs and the MLX heads
+      # (tests/test_training_mlx.py) are skipped and count as not covered; the training scripts' data readers and scores
+      # are tested without it (tests/test_training_helpers.py): about 71% of the lines run (96% on a Mac with MLX), so
+      # the floor is 69%.
+      - name: The tests and their coverage
+        run: |
+          coverage run --source=reader,evaluation,training,generator,labeling,read -m pytest -m "slow or not slow"
+          coverage report --skip-covered --sort=cover --fail-under=69
 
   numbers:
     runs-on: ubuntu-24.04

@@ -795,7 +795,81 @@
   "the same time": 62,
   "another time within a minute": 25
  },
- "release weights MB": 27.949606,
+ "v1.5 real 546 single-needle, value": {
+  "this reader": 253,
+  "this reader share": 0.4633699633699634,
+  "Gemini 2.5 Pro": 193,
+  "Gemini 2.5 Pro share": 0.3534798534798535,
+  "GPT-5": 114,
+  "GPT-5 share": 0.2087912087912088,
+  "questions": 546
+ },
+ "v1.5 synthetic 330 single-needle, value": {
+  "this reader": 185,
+  "this reader share": 0.5606060606060606,
+  "Gemini 2.5 Pro share": 0.2636363636363636,
+  "GPT-5 share": 0.1696969696969697,
+  "questions": 330
+ },
+ "v1.5 real 546 vs Gemini 2.5 Pro": {
+  "only this reader": 139,
+  "both right": 114,
+  "only one right": 218
+ },
+ "v1.5 synthetic 330 vs Gemini 2.5 Pro": {
+  "only this reader": 123,
+  "only one right": 148
+ },
+ "v1.5 711 dial, value and unit": {
+  "this reader": 290,
+  "this reader share": 0.4078762306610408,
+  "only this reader vs Gemini 2.5 Pro": 160,
+  "only one right vs Gemini 2.5 Pro": 254,
+  "p vs Gemini 2.5 Pro": 4.13e-05
+ },
+ "v1.5 clocks 118": {
+  "this reader share": 0.4661016949152542,
+  "Gemini 2.5 Pro share": 0.2033898305084746,
+  "GPT-5 share": 0.1016949152542373
+ },
+ "v1.5 TickTockVQA test": {
+  "all, within one": 0.2490134994807892,
+  "all, within two": 0.28265835929387334
+ },
+ "v1.5 RPM-10K first 600": {
+  "within 1%": 0.14166666666666666,
+  "within 2%": 0.26,
+  "within 5%": 0.42833333333333334,
+  "within 10%": 0.5316666666666666
+ },
+ "v1.5 Meter_Reading test 302": {
+  "within 2%": 0.9072847682119205,
+  "within 5%": 0.9735099337748344
+ },
+ "v1.5 first 40 on PyTorch": {
+  "PyTorch right share": 0.525,
+  "MLX right share": 0.525,
+  "the same answer share": 0.55
+ },
+ "v1.5 development 112": {
+  "photos": 112,
+  "with a reading share": 0.5625,
+  "needle within 5 deg, v1.4 share": 0.3392857142857143,
+  "needle within 5 deg, v1.5 share": 0.4375,
+  "reading within 2%, v1.4 share of those with one": 0.36507936507936506,
+  "reading within 2%, v1.5 share of those with one": 0.47619047619047616,
+  "546 with the new dial box alone": 250,
+  "546 right with both dial boxes": 192
+ },
+ "v1.5 real 546 speed": {
+  "seconds per photo, five reads": 9.69
+ },
+ "v1.5 scale step": {
+  "photos labelled in full": 277,
+  "the point head never trained on": 110,
+  "v1.4 answers with it, 546": 243
+ },
+ "release weights MB": 31.108377,
  "provenance": {
   "schema": "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/provenance-v1.json",
   "command": [
@@ -875,10 +949,74 @@
    {
     "path": "runs/2026-11-29_v14g/mb-vote3-torch/vs_mlx.json",
     "sha256": "4c34b3883289a62dcf0d6ab2b0f57bcdc5ace50f3a9f6c73c6dbf330824bbe22"
+   },
+   {
+    "path": "runs/2026-11-30_V15-vlm-compare/compare.json",
+    "sha256": "b35c367ecfed3a7fb2cc266fcd4c41ed386c073b99de4dfc379580df3ca14af9"
+   },
+   {
+    "path": "runs/2026-11-30_V15-compare/compare.json",
+    "sha256": "733d4d7367c0730857f9d2548e04e69629854cda92bbca3f2868a24bac2de494"
+   },
+   {
+    "path": "runs/2026-11-30_V15-synthtest-k3/answers.jsonl",
+    "sha256": "f58aa3bdd36764e5a7c6215092eb09fe88a0456b171880cfbdd41efb4b1b0038"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/rpm600_tol0.01.json",
+    "sha256": "ee553720022213324504b56ad1ce00a68c28dbebeb7a4a75b850e526784dd2f2"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/rpm600_tol0.02.json",
+    "sha256": "c70e0cfd62e3d2a76620808b012494db782495de7d716f2da0029c1e80a928b4"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/rpm600_tol0.05.json",
+    "sha256": "51dfd5dc7dab9d33eac2e08cd7565bd7de3503aa4f67252889264c9086aaab75"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/rpm600_tol0.10.json",
+    "sha256": "29ec7aafbf4fa315536a9412e5d2d0757263ce1867896fdf8e2639871b099a0e"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/drawn_tol0.02.json",
+    "sha256": "e52096c903de6a86c98faa80c3827f1e4ec55e3248828be9d56501007b33ff75"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/drawn_tol0.05.json",
+    "sha256": "bbca76011fbac31f555353efaf7eb078c8d4f4edaaf7df7e937dca9535bfdd81"
+   },
+   {
+    "path": "runs/2026-11-30_V15-torch40-k3/compare_with_mlx.json",
+    "sha256": "e4795ac2b59a9e39c0a968ce5942eea2618c6ee7648ade7ad18b843a60e2b84c"
+   },
+   {
+    "path": "runs/2026-11-30_dial-real-reader/summary.json",
+    "sha256": "50b7a426793fa34b70a42f5c540ad1f01af9cd6a18f9683cae589526eeb5049b"
+   },
+   {
+    "path": "runs/2026-11-30_V15-measurebench/summary.json",
+    "sha256": "0bf67b538d53700dba47e85b0a743bcbb28359b964800f3f31c8500f225160a5"
+   },
+   {
+    "path": "runs/2026-11-30_scale-fix/scores.json",
+    "sha256": "e23e833f3d5faafe32a5a953e0e7717e44b39b3d99e32610af5962449b7c1957"
+   },
+   {
+    "path": "runs/2026-11-30_fuel-check/summary.json",
+    "sha256": "25816931300a6e47496c693c3f63ae2daf78b9f702f192740f7a40b5dbb5bfce"
+   },
+   {
+    "path": "runs/2026-11-30_fuel-heads/eval/summary.json",
+    "sha256": "d8895e132269e870578855b5ac207970323f335da83f327d85c9cd77eeaa4e17"
+   },
+   {
+    "path": "runs/2026-11-30_V15-k3-recount/release-v14/measurebench546.json",
+    "sha256": "fc57462fc89cb51358752e2f379d906f1304eed79085b764e204ffbf54c24f63"
    }
   ],
-  "commit": "0a16715e7ba4acc3e0fdeb990c17ecc7fc258148",
-  "now": "2026-11-29T19:22:03+00:00",
+  "commit": "5448b3319370a81fefd59b87ad7c2b647958a398",
+  "now": "2026-11-30T18:46:46+00:00",
   "osaudit": "0.7.0"
  }
 }

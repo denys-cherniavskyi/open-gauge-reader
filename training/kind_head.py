@@ -23,16 +23,19 @@ from pathlib import Path as _Path
 sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
+import importlib.util
 import json
 import re
 from pathlib import Path
 
-import mlx.core as mx
 import numpy as np
 from full_pipeline import encode
-from mlx_vlm import load
 from PIL import Image
 from metric import hit, rounded
+
+if importlib.util.find_spec("mlx"):  # the encoder's features need MLX; without it (the Linux CI) the fit and the scores still import
+    import mlx.core as mx
+    from mlx_vlm import load
 
 ROOT = Path(__file__).resolve().parent.parent
 TACH = re.compile(r"tacho|rev counter|drehzahl|\brpm\b|r/min|tachometer")

@@ -40,17 +40,20 @@ from pathlib import Path as _Path
 sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # the reader's modules
 
 import argparse
+import importlib.util
 import json
 import math
 from pathlib import Path
 
-import mlx.core as mx
-import mlx.optimizers as optim
 import numpy as np
-from clock_heads import BINS, POINTS, PolarHead, hand_targets, peaks
-from clock_math import apply, frontal, minutes_apart, time_joint
-from mlx import nn
+from clock_math import BINS, apply, frontal, minutes_apart, peaks, time_joint
 from train_heads import encode_all
+
+if importlib.util.find_spec("mlx"):  # training needs MLX; without it (the Linux CI) the row readers still import
+    import mlx.core as mx
+    import mlx.optimizers as optim
+    from clock_heads import POINTS, PolarHead, hand_targets
+    from mlx import nn
 
 ROOT = Path(__file__).resolve().parent.parent
 NAN = (float("nan"), float("nan"))
@@ -230,7 +233,8 @@ def main() -> None:
     ap.add_argument("--real-valid", type=int, default=30)
     ap.add_argument("--real-repeat", type=int, default=4)
     ap.add_argument("--roles", action="store_true", help="the head also says which hand each ray holds")
-    ap.add_argument("--commons", default=None, help="data/labeling-clocks: add the helpers' Commons clock labels (with marks)")
+    ap.add_argument("--commons", nargs="+", default=None,
+                    help="data/labeling-clocks [data/labeling-clocks2]: add the helpers' clock labels (with marks)")
     ap.add_argument("--dataset", default=None, help="data/open-gauge-keypoints (v1.1): its clocks, in place of --real and --commons")
     args = ap.parse_args()
     if args.cpu:
@@ -252,7 +256,7 @@ def main() -> None:
         tr = tr + rt * args.real_repeat
         print(f"real clocks: {len(rt)} for training (x{args.real_repeat}), {len(rv)} held out", flush=True)
     if args.commons:
-        cm = commons_rows(ROOT / args.commons)
+        cm = [row for c in args.commons for row in commons_rows(ROOT / c)]
         tr = tr + cm * args.real_repeat
         print(f"Commons clocks: {len(cm)} for training (x{args.real_repeat})", flush=True)
     if args.fake_features:
