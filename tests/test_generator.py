@@ -41,6 +41,32 @@ def test_generated_dials_read_back_as_their_value(tmp_path, seed, panel, second,
         assert row["rim"] is None or len(row["rim"]) == 4
 
 
+def test_a_second_scale_reads_back_in_its_own_unit(tmp_path):
+    """v1.6 (--two-scale-share): the second scale's numbers sit where its values fall, so the reader's own rule on
+    them gives the needle's value in the second unit (value x factor + offset), within 5% of that scale; the main
+    labels still give the main value."""
+    import synth_dials
+    from scale_reader import read_v2
+    (tmp_path / "images").mkdir()
+    found = 0
+    for index in range(40):
+        row = synth_dials.work((index, 5, str(tmp_path), 0.0, 0.0, False, 1.0))
+        p = row["points"]
+        main = read_v2(tuple(p["center"]), tuple(p["tip"]), [(v, x, y) for v, _, x, y in row["labels"]])
+        assert main is not None and abs(main - row["value"]) <= 0.05 * (row["high"] - row["low"])
+        second = row.get("second_scale")
+        if not second:
+            continue
+        found += 1
+        lab = second["labels"]
+        assert len(lab) >= 3 and second["unit"] and second["ticks"]
+        want = row["value"] * second["factor"] + second["offset"]
+        span = abs(lab[-1][0] - lab[0][0])
+        got = read_v2(tuple(p["center"]), tuple(p["tip"]), [(v, x, y) for v, _, x, y in lab])
+        assert got is not None and abs(got - want) <= 0.05 * span + 1e-6, (row["id"], got, want)
+    assert found >= 8
+
+
 def test_the_scale_picker_and_its_printed_numbers():
     import random
 

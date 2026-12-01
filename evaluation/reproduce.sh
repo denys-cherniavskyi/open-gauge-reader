@@ -37,5 +37,8 @@ echo "== value and unit, on the 546 and on all 711 dial questions"
 U=$W/units; [ -d "$U" ] || U=weights/units  # heads you trained come without a unit head: the released one
 $PY evaluation/eval_units.py --real $R/measurebench-real --others $R/measurebench --clocks $R/measurebench-clocks --weights $U --out $R/units
 OURS711=$($PY -c "import json, sys; print(json.load(open(sys.argv[1]))['711 dial, value and unit'])" $R/units/summary.json)
-echo "== the same questions as Gemini 2.5 Pro and GPT-5"
-$PY evaluation/compare_vlms.py --real $R/measurebench-real --synth $R/measurebench-synthetic --ours-711 "$OURS711" --out $R/compare
+echo "== the question asked with each photo (v1.6): its rules on the answers above (reader/question_hints.py)"
+$PY evaluation/question_answers.py --run $R/measurebench-real --out $R/measurebench-real-q
+$PY evaluation/question_answers.py --run $R/measurebench-synthetic --split synthetic_test --out $R/measurebench-synthetic-q
+echo "== the same questions as Gemini 2.5 Pro and GPT-5 (all three get the question)"
+$PY evaluation/compare_vlms.py --real $R/measurebench-real-q --synth $R/measurebench-synthetic-q --ours-711 "$OURS711" --out $R/compare

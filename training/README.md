@@ -41,7 +41,7 @@ These are the steps `train_all.sh` runs, with the same commands (it adds `--out 
 |---|---|---|
 | 1a | drawn gauges, [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) (about 2.3 GB) | `hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_Reading`, then `python training/prepare.py` (writes `data/sft/`) and `python training/prepare.py --crop --out data/sft-crop` |
 | 1b | generated dials, four batches (`../generator/README.md`) | `python generator/synth_dials.py` with `--out data/synth --count 3000 --seed 0`, then `--out data/synth --count 1200 --seed 1 --panel-share 0.85 --append`; `--out data/synth2 --count 1200 --seed 2 --panel-share 0.3 --second-needle-share 0.5`; `--out data/synth3 --count 3000 --seed 3 --panel-share 0.3 --second-needle-share 0.3` |
-| 1c | photos labelled by hand, [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints) (about 100 MB) | `hf download denys-cherniavskyi/open-gauge-keypoints --repo-type dataset --local-dir data/open-gauge-keypoints`, then `python training/dataset_to_labeling.py` (writes `data/labeling/`, the format the trainers read) |
+| 1c | photos labelled by hand, [Open Analog Gauge Keypoints](https://huggingface.co/datasets/denys-cherniavskyi/open-gauge-keypoints) (about 100 MB) | `hf download denys-cherniavskyi/open-gauge-keypoints --repo-type dataset --revision v1.1 --local-dir data/open-gauge-keypoints` (the version the released heads learnt from; v1.2 removed photos whose labels were not the person's), then `python training/dataset_to_labeling.py` (writes `data/labeling/`, the format the trainers read) |
 | 1d | generated clocks (`../generator/README.md`) | `python generator/synth_clocks.py --profile v2 --out data/clocks-v2 --count 6000` |
 
 `prepare.py` also fixes the 101 test rows of Meter_Reading that point to the wrong image.
@@ -101,7 +101,7 @@ The commands are the ones that made them. Five things differ:
 - **Step 3a** started from a 4-point head trained on the first 82 photos the person labelled, with all
   four points. The dataset does not mark which 82 (and with all of them, all four points, the scale
   ends got worse: probably some quick approvals kept the model's ends), so `train_all.sh` starts from the head of 2b.
-- **Steps 3b-3d** read 819 photos of the collection; the dataset publishes the 758 that were labelled,
+- **Steps 3b-3d** read 819 photos of the collection; the dataset's v1.1 publishes the 758 that were labelled,
   and 380 of those were among the 819.
 - **The router** was fitted on runs with the first heads, trained on Meter_Reading alone
   (`reader/find_dial_center.py`, `reader/keypoints.py`); `train_all.sh` uses the heads of step 2,

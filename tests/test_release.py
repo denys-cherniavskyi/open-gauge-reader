@@ -52,7 +52,7 @@ def test_the_published_answers_add_up_to_the_readme():
               "711 value and unit": sum(r["right_value_and_unit"] for r in real),
               "330 synthetic": sum(r["right_value"] for r in synth),
               "118 clocks": sum(r["right_value_and_unit"] for r in real if r["question_id"].startswith("clock"))}
-    assert totals == {"546 picture only": 253, "711 value and unit": 290, "330 synthetic": 185, "118 clocks": 55}  # v1.5
+    assert totals == {"546 picture only": 256, "711 value and unit": 298, "330 synthetic": 186, "118 clocks": 55}  # v1.6
     readme = (ROOT / "README.md").read_text()
     for n in totals.values():
         assert re.search(rf"\b{n}\b", readme), n

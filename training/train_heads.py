@@ -128,7 +128,10 @@ def hand_rows(split: str) -> list[dict]:
     photo is seen 4 times with its own random cut-out shift."""
     import hashlib
     base = ROOT / "data" / "labeling"
-    labels = json.loads((base / "labels.json").read_text())
+    # v1.2: labels_v12.json, where present, is round 1 as the dataset v1.2 has it (the rows v1.2 removed left out); a
+    # labels.json made from the dataset by dataset_to_labeling.py is that already
+    v12 = base / "labels_v12.json"
+    labels = json.loads((v12 if v12.exists() else base / "labels.json").read_text())
     rows = []
     for lid, lab in labels.items():
         f = lab.get("flags") or {}
@@ -230,14 +233,24 @@ def open_rows(split: str) -> list[dict]:
 FUEL_REPEAT = 8
 
 
+FUEL_V15_LAST = 206  # fq000-fq206: the photos of v1.5; fq207 on were found on 01.12 (v1.6)
+
+
 def fuel_split() -> dict[str, str]:
     """The fuel gauges the helpers labelled with a reading (data/labeling-fuel/labels_claude.json, not `not_fuel`),
     split once (30.11, before any training): ids sorted, shuffled with seed 30; the first 20 are the test, the next 10
-    the validation, the rest train."""
+    the validation, the rest train. v1.6 (01.12, before any training on them): the photos found later (fq207 on) are
+    split apart so that the v1.5 split stays as it was: sorted, shuffled with seed 31, the first quarter "test2", the
+    rest train."""
     labels = json.loads((ROOT / "data" / "labeling-fuel" / "labels_claude.json").read_text())
-    ids = sorted(k for k, v in labels.items() if not (v.get("flags") or {}).get("not_fuel") and v.get("reading") is not None)
+    usable = sorted(k for k, v in labels.items() if not (v.get("flags") or {}).get("not_fuel") and v.get("reading") is not None)
+    ids = [k for k in usable if int(k[2:]) <= FUEL_V15_LAST]
     random.Random(30).shuffle(ids)
-    return {k: ("test" if i < 20 else "valid" if i < 30 else "train") for i, k in enumerate(ids)}
+    out = {k: ("test" if i < 20 else "valid" if i < 30 else "train") for i, k in enumerate(ids)}
+    new = [k for k in usable if int(k[2:]) > FUEL_V15_LAST]
+    random.Random(31).shuffle(new)
+    out.update({k: ("test2" if i < len(new) // 4 else "train") for i, k in enumerate(new)})
+    return out
 
 
 def fuel_rows(split: str) -> list[dict]:

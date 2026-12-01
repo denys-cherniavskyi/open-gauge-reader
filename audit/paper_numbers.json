@@ -869,6 +869,79 @@
   "the point head never trained on": 110,
   "v1.4 answers with it, 546": 243
  },
+ "v1.6 real 546 single-needle, value": {
+  "this reader": 273,
+  "this reader share": 0.5,
+  "Gemini 2.5 Pro": 193,
+  "Gemini 2.5 Pro share": 0.3534798534798535,
+  "GPT-5": 114,
+  "GPT-5 share": 0.2087912087912088,
+  "questions": 546
+ },
+ "v1.6 synthetic 330 single-needle, value": {
+  "this reader": 186,
+  "this reader share": 0.5636363636363636,
+  "Gemini 2.5 Pro share": 0.2636363636363636,
+  "GPT-5 share": 0.1696969696969697,
+  "questions": 330
+ },
+ "v1.6 real 546 vs Gemini 2.5 Pro": {
+  "only this reader": 148,
+  "both right": 125,
+  "only one right": 216
+ },
+ "v1.6 real 546 by kind, value": {
+  "fuel_gauge": {
+   "this reader share": 0.6428571428571429,
+   "Gemini 2.5 Pro share": 0.7857142857142857
+  }
+ },
+ "v1.6 synthetic 330 vs Gemini 2.5 Pro": {
+  "only this reader": 124,
+  "only one right": 149
+ },
+ "v1.6 711 dial, value and unit": {
+  "this reader": 298,
+  "this reader share": 0.4191279887482419,
+  "only this reader vs Gemini 2.5 Pro": 167,
+  "only one right vs Gemini 2.5 Pro": 260,
+  "p vs Gemini 2.5 Pro": 5.2e-06
+ },
+ "v1.6 real 546 from the picture alone": {
+  "right": 256,
+  "right share": 0.46886446886446886
+ },
+ "v1.6 RPM-10K first 600": {
+  "within 1%": 0.14166666666666666,
+  "within 2%": 0.26166666666666666,
+  "within 5%": 0.43,
+  "within 10%": 0.53,
+  "v1.5 rounded as the reader rounds, within 1%": 0.14
+ },
+ "v1.6 Meter_Reading test 302": {
+  "within 2%": 0.9072847682119205,
+  "within 5%": 0.9735099337748344
+ },
+ "v1.6 first 40 on PyTorch": {
+  "right share": 0.525
+ },
+ "v1.6 rules on the 546": {
+  "photos not looked at": 448,
+  "right on them, v1.5": 253,
+  "right on them, v1.6": 257
+ },
+ "v1.6 five reads on the 546": {
+  "at least one of the five right": 368,
+  "same numbers, median gap share": 0.0068,
+  "different numbers, median gap share": 0.0373,
+  "different numbers, share of pairs": 0.6007759098466654
+ },
+ "dataset v1.2": {
+  "photos": 678,
+  "with a reading": 213,
+  "labelled by the person": 245,
+  "labelled by Claude": 433
+ },
  "release weights MB": 31.108377,
  "provenance": {
   "schema": "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/provenance-v1.json",
@@ -1013,10 +1086,58 @@
    {
     "path": "runs/2026-11-30_V15-k3-recount/release-v14/measurebench546.json",
     "sha256": "fc57462fc89cb51358752e2f379d906f1304eed79085b764e204ffbf54c24f63"
+   },
+   {
+    "path": "runs/2026-12-01_V16-vlm-compare/compare.json",
+    "sha256": "65822ccbf1c3576402b1dff01d36bf9df58b960b61625c066442fb59fe358618"
+   },
+   {
+    "path": "runs/2026-12-01_V16-compare/compare.json",
+    "sha256": "b59b3c922b5d1ee60fae907e57de5414441446ca47bbbd4b2fca52b3ce1fade8"
+   },
+   {
+    "path": "runs/2026-12-01_V16-measurebench/summary.json",
+    "sha256": "7464441dd4240cb71e7ae675c1a901e6bd45c92dd973f0b8bb64f1b13b61daec"
+   },
+   {
+    "path": "runs/2026-12-01_V16-rpm600/summary.json",
+    "sha256": "f7f375683cdf003da956448ab2e954ba9a3925e65e8d45f320534a14c51f9bbb"
+   },
+   {
+    "path": "runs/2026-12-01_V16-drawn/summary.json",
+    "sha256": "461d9cbe9338e32f48a54e002b3ed3207ac62f91c2126f20c334b8fbe000fd94"
+   },
+   {
+    "path": "runs/2026-12-01_V16-torch40/answers.jsonl",
+    "sha256": "765a80ead92242c67968295859ea688ee1802c8133f63c356e62dc132d7c05fc"
+   },
+   {
+    "path": "runs/2026-12-01_question-rules/summary.json",
+    "sha256": "21e68f303ab44d04b3f7febe469bf0fbfbd61591b3c71c7a8db4aa1723933a51"
+   },
+   {
+    "path": "runs/2026-12-01_gross-rules/summary.json",
+    "sha256": "ad30cb5943a03fad92111aeee059708a3527ce4ddc839dac71c548eaae18de51"
+   },
+   {
+    "path": "runs/2026-12-01_mb-gross/causes.json",
+    "sha256": "9dd5f49b72c1c2bac2f858c50d9b6c3d2526f475e13844aed7195c11d5137b2b"
+   },
+   {
+    "path": "runs/2026-12-01_V16q-synthtest/answers.jsonl",
+    "sha256": "ac84c29af65bad8ff589429a2eeb9f979c13d79c02f1e7d8afb35da68639a3ab"
+   },
+   {
+    "path": "runs/2026-12-01_vote-spread/summary.json",
+    "sha256": "65362b49662749288f59cfa1cc74d55b17a5f155d22cdee2e36edfa1cdcdb777"
+   },
+   {
+    "path": "data/release/build-v12/open-gauge-keypoints/stats.json",
+    "sha256": "2276eff6830938f799ce3fb811e165f70e632ff7ced95b806afc9a91ea0f8d4f"
    }
   ],
-  "commit": "5448b3319370a81fefd59b87ad7c2b647958a398",
-  "now": "2026-11-30T18:46:46+00:00",
+  "commit": "98f40ba85dca7a6163318d79659eed6b66a203d8",
+  "now": "2026-12-01T21:49:36+00:00",
   "osaudit": "0.7.0"
  }
 }

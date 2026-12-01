@@ -2,7 +2,7 @@
 
 Denys Cherniavskyi · November 2026
 
-TL;DR: A frozen 93M-parameter encoder with tiny heads, open OCR and geometry reads more analog gauges right than Gemini 2.5 Pro on the same MeasureBench photos (45% vs 35% on real single-needle dials, 56% vs 26% on unseen synthetic ones), runs on a laptop and needs no per-gauge setup. v1.4 adds clocks: 55 of 118 MeasureBench clocks against Gemini 2.5 Pro's 24, and 40.4% of all 711 dial questions against its 31.5%. Code, weights and 758 labelled gauge photos and 297 clocks are open.
+TL;DR: A frozen 93M-parameter encoder with tiny heads, open OCR and geometry reads more analog gauges right than Gemini 2.5 Pro on the same MeasureBench photos (45% vs 35% on real single-needle dials, 56% vs 26% on unseen synthetic ones), runs on a laptop and needs no per-gauge setup. v1.4 adds clocks: 55 of 118 MeasureBench clocks against Gemini 2.5 Pro's 24, and 40.4% of all 711 dial questions against its 31.5%. v1.6, given the question as the models are: 50.0% of the real single-needle dials. Code, weights and 678 labelled gauge photos and 297 clocks are open.
 
 ## Abstract
 
@@ -20,10 +20,13 @@ around the centre, the dial turned upright by its numerals. It reads 55 of Measu
 Gemini 2.5 Pro (40.4% vs 31.5%, p < 0.001) and of a 4B vision-language model fine-tuned for measurement (28.5%). Reading each photo five times with
 slightly moved dial boxes is the most robust single gain we found, and the agreement of the reads
 is the best confidence signal (AUC 0.75 on the real photos). We release the code, the weights, the labelling page, and
-Open Analog Gauge Keypoints: 758 openly licensed real photos with needle keypoints, labelled by a
+Open Analog Gauge Keypoints: 678 openly licensed real photos with needle keypoints (v1.2), labelled by a
 person and by Claude, and 297 clocks with their centre and hand tips. v1.5 fine-tunes the dial head on those
 real photos: on 112 held-out photos with a second pointer or two scales the needle is found on 43.8% instead of 33.9%,
-while the benchmark numbers move within noise (253 of the 546, 290 of the 711).
+while the benchmark numbers move within noise (253 of the 546, 290 of the 711). v1.6 adds rules on top of the
+answer: the question sets a tachometer's multiplier and marks a fuel gauge, and no answer falls below a scale's printed
+zero. It reads 273 of the 546 with the question (256 from the picture alone) and 298 of the 711; 16 of the 20 gained on
+the 546 are on photos looked at while writing the rules.
 
 ![Figure 1. Share of MeasureBench's 546 single-needle real photos read right after each step.](figures/progress.png)
 
@@ -55,7 +58,7 @@ Our contributions:
 3. **Repeated reads with the median** as a stabiliser and a confidence signal: five reads add 25 photos
    of 546 (221 → 246), and on the fifth of photos whose reads agree best, 74.3% are right (45.1% on
    average; §6.3).
-4. **Open Analog Gauge Keypoints**, 758 real photos under free licences with pivot, needle tip and dial
+4. **Open Analog Gauge Keypoints**, 678 real photos (v1.2) under free licences with pivot, needle tip and dial
    box and a recorded author, licence and source for every photo, labelled by a person and by Claude, with a blind agreement check (§7), and the labelling page;
    from v1.1 also 297 clocks.
 5. **Two fixes for others:** the `mlx-vlm` 0.7.11 trainer lets SmolVLM see the answer during training
@@ -165,7 +168,7 @@ keypoints on the rendered part; Pointer-10K [20], CC BY-NC-SA 4.0), not released
 Reitsma et al. [4] release code only), without a licence (RPM-10K [2], "TBD"), or mark the needle as a
 polygon (MeterFL [39]); MeasureBench [1] labels an answer interval and a unit, and Meter_Reading [13] is
 drawn. We found no other set of real gauge photos with needle keypoints in which every photo has a recorded
-author, licence and source; Open Analog Gauge Keypoints (§7) provides this for 758 photos.
+author, licence and source; Open Analog Gauge Keypoints (§7) provides this for 678 photos.
 
 ### 2.5 What is new here
 
@@ -433,9 +436,10 @@ on them, so their numbers favour v1.5. Two changes went in:
    the lowest numbers; near zero that reads too high, since many scales are compressed at their start. Now a
    needle below the lowest read number, when that number is one or two scale steps, is read on the line from the
    scale's low end found by the point head; and the side of the gap between the scale's ends is judged from
-   where the reader's own line puts zero. Designed on the 277 photos labelled in full by a person (§7): right
-   within 2% of the scale on 96 instead of 87; on the 110 of them the point head never trained on, 21
-   instead of 20.
+   where the reader's own line puts zero. Designed on the 277 photos then taken as labelled in full by a person
+   (§7): right within 2% of the scale on 96 instead of 87; on the 110 of them the point head never trained on, 21
+   instead of 20. 65 of those 277 readings later turned out to be the reader's own pre-labels (§7), so this count
+   is no clean check; the benchmark rows below are.
 
 | set | rule | v1.4 | v1.5 |
 |---|---|---|---|
@@ -456,6 +460,44 @@ away.
 marks is right on 81 of 85 fuel gauges labelled by Claude helpers, with their pivot, tip and marks, and on 26
 of 86 with the reader's own: the dial box and the points are off on these dials. Dial and point heads fine-tuned on 56 of them
 read 6 of 20 held-out ones right, against 7 for the rule on the reader's own points, so they did not go in.
+
+### 5.6 Rules on top of the answer, and the scale work that did not pass (v1.6)
+
+v1.6 was planned to read scales better: the right one of two scales, a scale read from part of its numbers, fuel
+gauges. Every rule was written down with its threshold before it was counted, and none of the scale changes passed:
+taking the outer ring of numbers where there are two (12 instead of 14 right on the development half), the number head
+fine-tuned on generated dials with a second, labelled scale (no change on the 63 two-scale photos), reading a needle at
+rest as the scale's start (better on the dataset's photos, 253 → 245 on MeasureBench), fuel heads on 93 labelled fuel
+gauges (as good as the rule, not better), and the needle line searched in the photo's own pixels (worse on RPM-10K
+within 2%).
+
+Then we looked at where the reader misses on MeasureBench. Its gross misses (more than 30% of the scale off) are
+mostly numbers read wrong (".5" read as 5, "½" as 12, another scale's numbers), a printed multiplier missed or misread
+("x1000 r/min" as x100, "x10⁻¹" as x10), the needle's tail taken for its tip, or another instrument in the photo. What
+went in, all on top of v1.5's answer, with v1.5's models:
+
+1. **From the question**, which MeasureBench asks with every photo and the two models also get: a tachometer's printed
+   multiplier set by its highest scale number; "x10⁻¹" read as a tenth; a unit note such as "bar=kPa x100" not taken
+   for a multiplier; a fuel gauge read by its 0 and 1 marks along the short arc, or by its printed E, ½ and F.
+2. **From the picture**: no answer below 0 on a scale printed without a minus. Such an answer came from reading the
+   needle across the scale's gap; it is read past the last number instead.
+
+| set | rule | v1.5 | v1.6 |
+|---|---|---|---|
+| MeasureBench real, single-needle (546) | value right | 253 (picture alone) | **273** (with the question) |
+| the same, from the picture alone | value right | 253 | 256 |
+| MeasureBench synthetic, single-needle (330) | value right | 185 | 186 |
+| MeasureBench real, all dials (711) | value and unit right | 290 | 298 |
+| RPM-10K, first 600 test photos | within 1%, 2%, 5%, 10% of the scale | 14.2% / 26.0% / 42.8% / 53.2% | 14.2% / 26.2% / 43.0% / 53.0% |
+
+The rules were written after looking at 98 of the 546 photos. They gained 4 on the other 448 and 16 on those 98, and
+turned none of the other 448 wrong, so the 546 number favours v1.6 by up to 16. The numbers are v1.5's saved reads
+recounted with the rules; the models were not run again.
+
+What limits the reader now is precision. The five reads of one photo, with the dial box moved by up to 6%, disagree by
+a median 0.7% of the scale where they read the same numbers and by 3.7% where they read different ones, and they read
+different ones in 60% of the pairs. At least one of the five reads is right on 368 of the 546. That is where v1.7 starts
+(§10).
 
 ## 6. Analysis
 
@@ -520,14 +562,14 @@ it marks "check". `read.py` prints the spread of the five reads, so a user can s
 
 ## 7. Dataset: Open Analog Gauge Keypoints
 
-758 real photos of analog gauges from [Wikimedia Commons](https://commons.wikimedia.org/) and
+678 real photos of analog gauges (v1.2; v1 had 758) from [Wikimedia Commons](https://commons.wikimedia.org/) and
 [Openverse](https://openverse.org/), free licences only (CC0, public domain, CC BY, CC BY-SA), authors
 credited per photo. **Why a new set:** real gauge photos with needle keypoints were published before, but
 Pointer-10K [20] is non-commercial (CC BY-NC-SA 4.0) and the CC BY 4.0 sets on Roboflow Universe [21] do
 not record where each photo comes from; the others are synthetic, closed or without a licence. Here every
 photo has its author, licence and source page recorded, each a free licence chosen by its author. Real photos
 matter: a reader trained on drawn gauges alone read 2.2% of MeasureBench's real dials. Each has the needle pivot, the needle tip and the
-dial box; 277 also have the scale ends, the lowest and highest numbers and the reading. Photos that look
+dial box; 213 also have the scale ends, the lowest and highest numbers and the reading. Photos that look
 like a MeasureBench image (perceptual hash), and the Commons files MeasureBench took, were removed.
 
 **Clocks (v1.1).** 297 photos of analog clocks with the centre, the hand tips and the face box: 154 from
@@ -542,8 +584,14 @@ dragged the wrong points (Fig. 14). The page keeps a streak and gives ranks, fro
 Metrologist. Rounds two and three: photos screened (is it an analog gauge of the named kind?), then
 labelled partly by the person and partly by Claude by eye, blind (no model pre-labels and no human labels
 in view), from a pixel grid over the photo and zoomed windows around the pivot and the tip. On photos the
-person had labelled and Claude had not seen, the needle direction agreed within 0.1–4.5°. 325 photos are
+person had labelled and Claude had not seen, the needle direction agreed within 0.1–4.5°. 245 photos are
 labelled by the person, 433 by Claude, with Claude's confidence per photo.
+
+**v1.2.** Round one had a flaw we found only later. In the page, the key that flags "not a single needle gauge" also
+saved the reader's pre-labels unchanged, and v1 released those photos as labelled by the person. v1.2 removes 35
+photos that show no needle gauge at all and 44 whose points or reading were the reader's pre-label; of 47 such
+photos the person labelled 7 again from scratch, with no pre-labels shown. Every reading in the set is now the
+person's own. The heads of this release learnt from v1.1.
 
 ![Figure 14. The labelling page: Enter approves the marks, or drag the wrong one. Photo in the screenshot: "Manometer mit CO2 Flasche" by Lupus in Saxonia, CC BY-SA 4.0.](figures/labeling-page.png)
 
@@ -565,7 +613,7 @@ That is what made it work, and it is also its limit.
 - The clock rules were chosen partly on MeasureBench's clocks and on TickTockVQA's OpenImages and COCO
   photos; its film frames are the clean clock check.
 - The rules were chosen while looking at MeasureBench's misses, so the real-world number is optimistic;
-  the synthetic split is the clean one.
+  the synthetic split is the clean one. v1.6's rules were written after looking at 98 of the 546 photos (§5.6).
 - Two scales on one dial and second needles are the most common systematic misses.
 - About 10 s per photo with five reads on MLX (Apple silicon). A PyTorch backend runs the same weights
   on the CPU of any system, about 33 s per photo; its answers are close to, not identical with, the MLX
@@ -573,13 +621,13 @@ That is what made it work, and it is also its limit.
 
 ## 10. Next
 
-This text describes v1.5 of the repository (v1.4 added the clocks, §5.4; v1.5 the dial box on real photos,
-§5.5), which grows in tagged versions; earlier tags stay available. Next, v1.6 reads scales and the main needle:
-two scales on one dial, a scale read from part of its numbers, fuel gauges, the main needle where there are two,
-with more hand-labelled photos in the dataset; v1.7 linear scales. v2.0 distils the reader into one
-small model that answers from the photo and the question alone, with no hand-written code: a student
-(SmolVLM-256M) learns from generated dials and from the reader's confident answers on open photos, and is
-measured against the reader on the same sets.
+This text describes v1.6 of the repository (v1.4 added the clocks, §5.4; v1.5 the dial box on real photos, §5.5; v1.6
+rules on top of the answer, §5.6), which grows in tagged versions; earlier tags stay available. Next, v1.7 makes the
+reading more precise, for 60% to 65% of the 546: one set of scale numbers for all five reads, a better choice among the
+reads, and the scale's long ticks under its numbers; v1.8 aims at 75% to 80%; v1.9 reads linear scales. v2.0 distils the
+reader into one small model that answers from the photo and the question alone, with no hand-written code: a student
+(SmolVLM-256M) learns from generated dials and from the reader's confident answers on open photos, and is measured
+against the reader on the same sets.
 
 ## 11. Release
 

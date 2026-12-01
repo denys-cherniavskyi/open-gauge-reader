@@ -2,9 +2,10 @@
 interval and the unit among the accepted ones): over the 546 single-needle dials and over all 711 dial
 questions (its Dial column; clocks count as wrong unless --clocks gives the clock reader's answers). From the saved
 answers of eval_measurebench.py (546) and read_kind.py (compasses and meters); the unit by
-units.UnitPicker, with the instrument the question names, as the models compared also see it:
-- a tachometer the question names whose printed numbers stop at 12 reads in thousands;
-- a fuel gauge the question names is read by its own marks (fuel_read.py);
+units.UnitPicker, with the instrument the question names, as the models compared also see it, and (v1.6) the value
+with the question's rules (reader/question_hints.py: a tachometer's multiplier from its highest scale number, x10^-1,
+unit notes, fuel gauges by their marks); until v1.5 a tachometer read in thousands when its numbers stopped at 12 and a
+fuel gauge by fuel_read.py;
 - the picture's kinds (kinds.json) are used on the 546 single-needle photos only, as in the measured run.
 Writes summary.json and per_question.jsonl (each question's value, unit, where the unit came from, right).
 
@@ -26,10 +27,10 @@ from pathlib import Path
 
 import backend
 import pyarrow.parquet as pq
-from fuel_read import fuel_value
 from PIL import Image
+from question_hints import with_question
 from unit_rule import mb_right
-from units import UnitPicker, question_kind, tach_thousands
+from units import UnitPicker, question_kind
 
 ROOT = Path(__file__).resolve().parent.parent
 OTHER_KINDS = ("compass", "gas_meter", "electricity_meter", "flow_meter", "water_meter")
@@ -72,6 +73,7 @@ def main() -> None:
                           columns=["question_id", "evaluator_kwargs", "design", "question"]).to_pylist()
     meta = {r["question_id"]: (json.loads(r["evaluator_kwargs"]), r["design"]) for r in table}
     qkind = {r["question_id"]: question_kind(r["question"]) for r in table}
+    question = {r["question_id"]: r["question"] or "" for r in table}
     dial = sum(1 for r in table if r["design"] == "dial")
     images = ROOT / "data/MeasureBench/images"
     _, _, vision = backend.load_model()
@@ -82,16 +84,12 @@ def main() -> None:
     for i, r in enumerate(rows, 1):
         qk = qkind.get(r["id"])
         value = r["rounded"] if r.get("rounded") is not None else r["value"]
-        if qk == "tachometer":
-            v, nums = tach_thousands(r, qk)
-            if v != r["value"]:
-                value = rounded_to_step(v, nums)
-                r = {**r, "numbers_read": nums, "raw": {**(r.get("raw") or {}), "multiplier": 1000.0}}
-        if qk == "fuel_gauge":
-            percent = any("%" in t["text"] for t in (r.get("raw") or {}).get("ocr") or []) and len(r.get("numbers_read") or []) >= 2
-            fv = None if percent else fuel_value(r)
-            if fv is not None:
-                value = fv
+        w = with_question(r, question[r["id"]])
+        if w["question_rule"]:
+            value = rounded_to_step(w["value"], w["numbers_read"])
+            if {"M1", "M2", "M3"} & set(w["question_rule"]) and r["value"]:  # the unit picker sees the multiplier used
+                r = {**r, "numbers_read": w["numbers_read"],
+                     "raw": {**(r.get("raw") or {}), "multiplier": ((r.get("raw") or {}).get("multiplier") or 1.0) * w["value"] / r["value"]}}
         photo = Image.open(images / f"{r['id']}.png").convert("RGB")
         u, how = picker.unit(r, photo, qk=qk)
         if u == "%" and qk == "hygrometer":

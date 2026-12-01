@@ -18,8 +18,8 @@ Try it in the browser: [demo on Hugging Face Spaces](https://huggingface.co/spac
   runs locally, and says when a reading should be checked.
 - **To test small models where errors are visible.** Large vision-language models still struggle to read
   a needle against a scale. We wanted to see how far one small frozen model with tiny task heads can go,
-  and where it breaks: on MeasureBench's 711 dial questions it is ahead of Gemini 2.5 Pro, on par with
-  GPT-5.4 and behind Gemini 3.1 Pro and Doubao-Seed-2.0-Pro.
+  and where it breaks: on MeasureBench's 711 dial questions it is ahead of Gemini 2.5 Pro and GPT-5.4, on
+  par with Gemini 3.1 Pro and behind Doubao-Seed-2.0-Pro.
 - **As a teacher.** It is also the teacher for the next step: one small model that reads gauges with no
   hand-written code.
 
@@ -55,58 +55,61 @@ related work, what we took from it, what did not work and why: [docs/story.md](d
 On [MeasureBench](https://huggingface.co/datasets/FlagEval/MeasureBench) ([paper](https://arxiv.org/abs/2510.26865)),
 on exactly the same questions as Gemini 2.5 Pro and GPT-5. Their answers are the ones MeasureBench
 publishes for every question; all three are scored with the benchmark's own rule (our copy of it
-reproduces the paper's Table 2).
+reproduces the paper's Table 2). Since v1.6 the reader gets the question too, as the two models do: its text sets a
+tachometer's multiplier and marks a fuel gauge (`reader/question_hints.py`).
 
 | category | rule | this reader | Gemini 2.5 Pro | GPT-5 |
 |---|---|---|---|---|
-| real photos, single-needle dials (546) | value right | **253 (46.3%)** | 193 (35.3%) | 114 (20.9%) |
-| synthetic split, single-needle dials (330), never looked at while building | value right | **185 (56.1%)** | 87 (26.4%) | 56 (17.0%) |
+| real photos, single-needle dials (546) | value right | **273 (50.0%)** | 193 (35.3%) | 114 (20.9%) |
+| synthetic split, single-needle dials (330), never looked at while building | value right | **186 (56.4%)** | 87 (26.4%) | 56 (17.0%) |
 | real photos, clocks (118) | time right | **55 (46.6%)** | 24 (20.3%) | 12 (10.2%) |
-| real photos, all dial questions (711) | value and unit right | **290 (40.8%)** | 224 (31.5%) | 130 (18.3%) |
+| real photos, all dial questions (711) | value and unit right | **298 (41.9%)** | 224 (31.5%) | 130 (18.3%) |
 
 ![The same MeasureBench questions for all three systems](docs/figures/same-questions.png)
 
-- Real single-needle photos: right where Gemini 2.5 Pro is wrong on 139, the other way round on 79
-  (paired sign test, p < 0.001). On all 711 dial questions with the unit, clocks included: 160 and 94
+- Real single-needle photos: right where Gemini 2.5 Pro is wrong on 148, the other way round on 68
+  (paired sign test, p < 0.001). On all 711 dial questions with the unit, clocks included: 167 and 93
   (p < 0.001); before the clocks (v1.3, 232) it was on par, not above.
+- From the picture alone, without the question, the reader reads 256 of the 546 (46.9%). v1.6's rules were written
+  after looking at 98 of the 546 photos, the reader's gross misses: they gained 4 on the other 448 and 16 on those 98,
+  and turned none of the other 448 wrong. So the 546 number favours v1.6 by up to 16.
 - Clocks: 39 of the 67 questions asked to the minute and 16 of the 51 asked to the second (the reader
   gives no second yet; MeasureBench's rule reads `h:mm` as `h:mm:00`). Some clock rules were chosen
   while looking at MeasureBench's clocks (the second, tighter cut-out came from its misses), so this
   number favours the reader; the cleaner check is TickTockVQA below.
 - The rules were chosen while looking at the real-photo misses, so the real numbers favour this reader;
   the synthetic split is the clean comparison.
-- By kind: far ahead on pressure gauges and ammeters, behind on fuel gauges (0 of 14 against 11), which
-  have "E", "½" and "F" instead of numbers ([chart](docs/figures/by-kind.png),
+- By kind: far ahead on pressure gauges and ammeters, behind on fuel gauges (64% against 79%; none right before
+  v1.6), which have "E", "½" and "F" instead of numbers ([chart](docs/figures/by-kind.png),
   [where each one wins](docs/figures/examples-ours-right.jpg), [and loses](docs/figures/examples-gemini-right.jpg), on the v1 build).
-- Newer large models: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 40.8% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
+- Newer large models: on all 711 real dial questions (value and unit) the [MeasureBench page](https://flageval-baai.github.io/MeasureBenchPage/) lists Doubao-Seed-2.0-Pro at 48.0%, Gemini 3.1 Pro at 41.8% and GPT-5.4 at 39.5%, against 41.9% here (Gemini 2.5 Pro 31.5%, GPT-5 18.3%; page read on 27 November 2026). Answers per question are published only for
   Gemini 2.5 Pro and GPT-5, so only those two are compared question by question.
 
-**v1.5 against v1.4, on the same sets.** Two changes: the dial head fine-tuned on the dataset's real photos,
-and the scale step for a needle beyond the scale numbers it read. The development photos are 112 of the dataset's
-with a second pointer or two scales, which no head trained on. The rules were chosen on them, so read those two rows as
-favouring v1.5.
+**v1.6 against v1.5, on the same sets.** The models are v1.5's; v1.6 adds rules on top of the answer. From the
+question: a tachometer's printed multiplier set by its highest scale number, "x10⁻¹" and unit notes such as
+"bar=kPa x100" read as what they are, fuel gauges read by their 0, ½ and 1 marks. From the picture: no answer below 0
+on a scale printed without a minus (the needle is read past the last number instead). The v1.6 numbers are v1.5's
+saved reads recounted with the rules, without running the models again, as v1.5 counted its scale step.
 
-| set | rule | v1.4 | v1.5 |
+| set | rule | v1.5 | v1.6 |
 |---|---|---|---|
-| development photos (112) | needle within 5° of the labelled tip | 33.9% | **43.8%** |
-| the same, those with a reading | reading within 2% of the scale (without the scale step) | 36.5% | **47.6%** |
-| MeasureBench real photos, single-needle (546) | value right | 246 | 253 |
-| MeasureBench synthetic, single-needle (330) | value right | 186 | 185 |
-| MeasureBench real photos, all dials (711) | value and unit right | 287 | 290 |
-| RPM-10K, first 600 test photos | within 1% / 2% / 5% / 10% | 16.2% / 27.0% / 41.7% / 50.0% | 14.2% / 26.0% / 42.8% / 53.2% |
-| drawn gauges, Meter_Reading test (302) | within 2% / 5% | 90.7% / 96.7% | 90.7% / 97.4% |
+| MeasureBench real photos, single-needle (546) | value right | 253 (picture alone) | **273** (with the question) |
+| the same, from the picture alone | value right | 253 | 256 |
+| MeasureBench synthetic, single-needle (330) | value right | 185 | 186 |
+| MeasureBench real photos, all dials (711) | value and unit right | 290 | 298 |
+| RPM-10K, first 600 test photos | within 1% / 2% / 5% / 10% | 14.2% / 26.0% / 42.8% / 53.2% | 14.2% / 26.2% / 43.0% / 53.0% |
+| drawn gauges, Meter_Reading test (302) | within 2% / 5% | 90.7% / 97.4% | 90.7% / 97.4% |
 
-Only the development photos move clearly. On the benchmarks the differences are within noise: with the new dial
-box alone, 58 of the 546 are right only with it and 54 only with v1.4's. It finds more gauges roughly and fewer
-exactly, so on RPM-10K within 1% this build is now below Gemini 2.5 Pro's 15.8%. The scale step adds 3 of the 546
-on v1.5's answers; on v1.4's it would have taken 3 away.
+Only the 546 with the question moves clearly, and 16 of its 20 come from the 98 photos looked at; the rest is within
+noise. v1.5's 711 count already took the instrument from the question. RPM-10K within 1%: v1.5's 14.2% was counted with
+its scale step unrounded; the reader rounds it to three decimals, which gives 14.0%; v1.6 is counted as the reader reads.
 
 As error within a share of the scale span:
 - drawn gauges, [goodcoffee/Meter_Reading](https://huggingface.co/datasets/goodcoffee/Meter_Reading) test
   (302 frames): 90.7% within 2%, 97.4% within 5%;
 - [RPM-10K](https://github.com/Event-AHU/DialBench) ([paper](https://arxiv.org/abs/2511.21982)), first 600
   test photos (research use only; nothing here was trained on it): 14.2% within
-  1%, 26.0% within 2%, 42.8% within 5%, 53.2% within 10% (Gemini 2.5 Pro: 15.8% within 1% on the whole
+  1%, 26.2% within 2%, 43.0% within 5%, 53.0% within 10% (Gemini 2.5 Pro: 15.8% within 1% on the whole
   test set, from the DialBench paper; v1.4 read 16.2%, 27.0%, 41.7% and 50.0%).
 
 Clocks on the test split of [TickTockVQA](https://huggingface.co/datasets/Jaeha-Choi/TickTockVQA)
@@ -170,6 +173,9 @@ answer on 22. On the 118 clocks (three reads) PyTorch read 54 right and MLX 55, 
   fewer than two values). It is the best sign of a right answer we have: on MeasureBench's real photos
   the half with the smallest spread is 64% right, against 45% for all (docs/story.md, §6.3).
 - `--votes 1` reads once (about five times faster, a little less accurate).
+- `--question "What is the reading of the tachometer in rpm?"` (v1.6): the question asked about the photos, as
+  MeasureBench asks it; its text sets a tachometer's multiplier and reads a fuel gauge by its marks
+  (`reader/question_hints.py`). Without it the reader reads the photo alone.
 - About 10 s per photo with five votes on an M-series Mac; on PyTorch on the CPU about 33 s (four
   threads of an M1 Pro).
 - The text recognition environment is found at `.venv-ocr/`, or set `GAUGE_OCR_PYTHON` to its
@@ -286,9 +292,11 @@ Every head's training command, its data, and how close a retrained head gets to 
 This repository grows in tagged versions; earlier tags stay available. What is done is under
 [Versions](#versions); this is what comes next.
 
-- **v1.6: scales and the main needle:** two scales on one dial, a scale read from part of its numbers, fuel
-  gauges, and the main needle where there are two; with more hand-labelled photos in the dataset.
-- **v1.7: linear scales.**
+- **v1.7: a more precise reading, 60% to 65% of the 546.** The five reads of one photo disagree mostly because they read
+  different scale numbers: one set of scale numbers for all the reads, a better choice among the reads, and the
+  scale's long ticks under its numbers. At least one of the five reads is already right on 368 of the 546.
+- **v1.8: towards 75% to 80% of the 546.**
+- **v1.9: linear scales.**
 - **v2.0: one model, no code.** A student (SmolVLM-256M) learns "photo and question in, answer out" from
   generated dials and from the reader's confident answers on open photos, and is measured against the
   reader on the same sets. Its weights go to a Hugging Face model repository; the teacher's labels to a
@@ -320,6 +328,14 @@ What we took from each and what we changed: [docs/story.md](docs/story.md), sect
 
 ## Versions
 
+- **v1.6:** rules on top of the answer; the models are v1.5's. With the question (`read.py --question`,
+  `evaluation/eval_measurebench.py --question-hints`, `reader/question_hints.py`): a tachometer's multiplier from its
+  highest scale number, "x10⁻¹" and unit notes, fuel gauges by their marks. From the picture: no answer below 0 on a
+  scale without a minus (`reader/scale_reader.py`, `past_the_last_number`). Real single-needle photos 273 of 546 with
+  the question (v1.5: 253 from the picture alone; v1.6 from the picture alone: 256), all 711 dial questions 298 (from
+  290); 16 of the 20 gained on the 546 are on photos looked at while writing the rules. The scale work planned for
+  v1.6 (two scales on one dial, a scale read from part of its numbers) did not pass its checks: `docs/story.md`, §5.6.
+  The dataset's v1.2 came out with it: 678 photos, every reading the person's own; the heads here learnt from its v1.1.
 - **v1.5:** the dial head fine-tuned on the dataset's real photos (`weights/dial.safetensors`; training step
   3f); clocks keep the first one (`weights/clock_dial.safetensors`). A needle beyond the scale numbers it read is
   read with one more scale step instead of a straight line through the lowest numbers

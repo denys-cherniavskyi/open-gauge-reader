@@ -33,7 +33,9 @@ def label_of(row: dict) -> dict:
         "status": "approved" if row["round"] == 1 else f"round{row['round']}",
         "points": points, "box": row.get("dial_box_xyxy"),
         "low": row.get("scale_low"), "high": row.get("scale_high"), "reading": row.get("reading"),
-        "flags": {"not_single": row["several_instruments"], "two_scales": row["two_scales"],
+        # v1.2: several_instruments is null where round 1's one flag ("more than one needle, or not a needle gauge") is
+        # set; the trainers skip those photos, as they do with the labels they came from
+        "flags": {"not_single": row["several_instruments"] is not False, "two_scales": row["two_scales"],
                   "two_pointers": row["second_pointer"], "unclear": row["hard_to_see"]},
     }
 

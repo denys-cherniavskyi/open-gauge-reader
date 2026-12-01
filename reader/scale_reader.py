@@ -343,3 +343,34 @@ def apply_beyond_numbers(answer: dict) -> dict:
     out["value"] = round(v * (raw.get("multiplier") or 1.0), 3)
     out["raw"] = {**raw, "beyond_numbers": {"value_before": answer["value"]}}
     return out
+
+
+# ---------------------------------------------------------------- no negative answer on a scale without minus (v1.6, R2)
+# (notes/v1.6/TODO.md, rule R2, written before counting; on v1.5's saved answers: MeasureBench +3 on photos looked at
+# while finding the causes, none of the other 448 changed to wrong; synthetic test 185 -> 186; RPM-10K 157 -> 158 within 2%).
+
+
+def past_the_last_number(answer: dict) -> dict:
+    """An answer below 0 by more than 5% of the read number span, while every read number is >= 0, is read past the
+    highest number instead (the same line through the numbers, not across the scale's gap: a needle beyond the last
+    read number, as on a 0-300 dial read only to 140); the value before is kept in raw["past_the_last_number"]."""
+    st, raw = answer.get("steps") or {}, answer.get("raw") or {}
+    nums = [tuple(n[:3]) for n in st.get("numbers") or []]
+    if answer.get("value") is None or len(nums) < 2 or st.get("center") is None or st.get("tip") is None:
+        return answer
+    mult = raw.get("multiplier") or 1.0
+    vals = [v for v, *_ in nums]
+    span = max(vals) - min(vals)
+    if min(vals) < 0 or span <= 0 or answer["value"] / mult >= -0.05 * span:
+        return answer
+    res = anchors(nums, st["center"])
+    if not res or len(res[0]) < 2:
+        return answer
+    marks, direction, start = res
+    v = _read_at(marks, (direction * (angle(st["tip"], st["center"]) - start)) % 360)
+    if v is None:
+        return answer
+    out = dict(answer)
+    out["value"] = round(v * mult, 3)
+    out["raw"] = {**raw, "past_the_last_number": {"value_before": answer["value"]}}
+    return out

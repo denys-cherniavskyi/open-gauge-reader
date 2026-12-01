@@ -40,6 +40,7 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 from PIL import Image, ImageDraw
+from question_hints import with_question
 from reader import GaugeReader
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -157,7 +158,7 @@ def main() -> None:
         "--tip-ring", type=float, default=0.0, help="refind a tip nearer the pivot than this share of the number ring's radius (0.6), within the ring"
     )
     ap.add_argument("--vote", type=int, default=1, help="read N times with the dial box slightly changed, answer with the median read")
-    ap.add_argument("--question-hints", action="store_true", help="use the question text: a tachometer with numbers up to 12 reads x1000")
+    ap.add_argument("--question-hints", action="store_true", help="use the question text (question_hints.py: tachometer multiplier, x10^-1, unit notes, fuel)")
     ap.add_argument("--letterbox", action="store_true", help="pad the photo to a square before step 0")
     ap.add_argument("--no-fallback", action="store_true", help="skip the slow SmolVLM fallback (0 right answers so far)")
     ap.add_argument("--scale-rules", choices=("v1", "v2"), default="v2")
@@ -212,17 +213,9 @@ def main() -> None:
     with (out / "answers.jsonl").open("w") as f:
         for i, p in enumerate(photos, 1):
             r = reader.read(p["path"])
-            if (
-                args.question_hints
-                and r["value"] is not None
-                and "tachometer" in p["question"].lower()
-                and (r.get("raw") or {}).get("multiplier", 1.0) in (1.0, None)
-                and r["numbers_read"]
-                and max(r["numbers_read"]) <= 12
-            ):
-                # The question names a tachometer: printed 0-12 means thousands of rpm (on MeasureBench: +13 right, none broken).
-                r["value"] *= 1000
-                r["numbers_read"] = [v * 1000 for v in r["numbers_read"]]
+            if args.question_hints:
+                # The question's rules (question_hints.py): a tachometer's multiplier, x10^-1, a unit note, fuel gauges.
+                r = with_question(r, p["question"])
             step = step_of(r["numbers_read"])
             value = r["value"]
             rounded = None if value is None or not step else round(round(value / (step / 10)) * (step / 10), 6)
@@ -242,6 +235,8 @@ def main() -> None:
                 "signals": r["signals"],
                 "raw": r.get("raw"),
             }
+            if args.question_hints:
+                row["question_rule"] = r["question_rule"]
             rows.append(row)
             f.write(json.dumps(row) + "\n")
             overlay(p["path"], r, p, out / "overlays" / f"{p['id']}.jpg")

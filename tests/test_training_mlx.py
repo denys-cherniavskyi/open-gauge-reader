@@ -267,7 +267,7 @@ def test_the_gauge_heads_in_train_all_order(tree, tmp_path):
     run(th, "--what", "points", "--sources", "meter", "synth", "synth2", "synth3", "rpm", "hand", "hand2", "rpmtip",
         "--epochs", 1, "--limit", 3, "--out", out / "points")
     s = json.loads((out / "points" / "summary.json").read_text())
-    assert s["train_frames"] >= 6 * 3 and set(s["by_source"]["meter"]) == {"points4", "points7"}
+    assert s["train_frames"] >= 6 * 3 and {"points4", "points7"} <= set(s["by_source"]["meter"])  # and, since v1.5, "points4 valid", ...
     torch_head("Head", out / "points" / "points4.safetensors", points=4)
     torch_head("Head", out / "points" / "points7.safetensors", points=7)
     run(th, "--what", "points", "--only4", "--hand-tip-only", "--sources", "meter", "synth", "hand", "--init",

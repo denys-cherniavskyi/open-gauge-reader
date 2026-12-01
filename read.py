@@ -1,6 +1,6 @@
 """Read analog dial gauges from photos: the value, the scale numbers it was read between, a confidence.
 
-usage: python read.py photo.jpg [photo2.jpg ...] [--votes 5]
+usage: python read.py photo.jpg [photo2.jpg ...] [--votes 5] [--question "What is the reading of the tachometer?"]
        python read.py --clock clock.jpg   (an analog clock: the time, reader/clock_reader.py)
        GAUGE_WEIGHTS=runs/train/weights python read.py photo.jpg   (your own heads)
 
@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "reader"))
 os.environ.setdefault("GAUGE_OCR", "rapid")  # open text recognition (RapidOCR); GAUGE_OCR=vision on a Mac with reader/ocr/ocr built for macOS Vision
 
+from question_hints import with_question  # noqa: E402
 from reader import GaugeReader  # noqa: E402
 
 W = Path(os.environ.get("GAUGE_WEIGHTS") or HERE / "weights")  # GAUGE_WEIGHTS: a folder of heads you trained (training/README.md)
@@ -45,10 +46,12 @@ def step_of(numbers):
     return gaps[mid] if len(gaps) % 2 else (gaps[mid - 1] + gaps[mid]) / 2
 
 
-def answer(reader: GaugeReader, photo) -> dict:
+def answer(reader: GaugeReader, photo, question: str | None = None) -> dict:
     """One photo's reading as read.py prints it: the value rounded to a tenth of the scale step,
-    and the pivot and the tip in the photo's own pixels."""
+    and the pivot and the tip in the photo's own pixels. With a question, its rules (reader/question_hints.py)."""
     r = reader.read(photo)
+    if question:
+        r = with_question(r, question)
     step = step_of(r.get("numbers_read") or [])
     value = r.get("value")
     rounded = None if value is None or not step else round(round(value / (step / 10)) * (step / 10), 6)
@@ -74,6 +77,7 @@ def main() -> None:
     ap.add_argument("photos", nargs="+")
     ap.add_argument("--votes", type=int, default=5, choices=range(1, 10), help="reads per photo (1 is about 5x faster)")
     ap.add_argument("--clock", action="store_true", help="the photos are of analog clocks: print the time")
+    ap.add_argument("--question", help="the question asked about the photos: a tachometer's multiplier, fuel gauges (reader/question_hints.py)")
     args = ap.parse_args()
     if args.clock:
         from clock_reader import ClockReader
@@ -83,7 +87,7 @@ def main() -> None:
         return
     reader = build(args.votes)
     for photo in args.photos:
-        print(json.dumps(answer(reader, photo)), flush=True)
+        print(json.dumps(answer(reader, photo, args.question)), flush=True)
 
 
 if __name__ == "__main__":

@@ -37,13 +37,14 @@ hf download goodcoffee/Meter_Reading --repo-type dataset --local-dir data/Meter_
 
 | set | number |
 |---|---|
-| MeasureBench real, 546 single-needle, value | 253 right (46.3%) |
-| MeasureBench synthetic, 330 single-needle, value | 185 right (56.1%) |
+| MeasureBench real, 546 single-needle, value, with the question (`measurebench-real-q`) | 273 right (50.0%) |
+| the same from the picture alone (`measurebench-real`) | 256 right (46.9%) |
+| MeasureBench synthetic, 330 single-needle, value | 186 right (56.4%) |
 | Meter_Reading test, 302 frames | 90.7% within 2%, 97.4% within 5% |
-| RPM-10K, first 600 test photos | 14.2% within 1%, 26.0% within 2%, 42.8% within 5% |
+| RPM-10K, first 600 test photos | 14.2% within 1%, 26.2% within 2%, 43.0% within 5% |
 | Gemini 2.5 Pro / GPT-5 on the same 546, value | 193 / 114 |
-| MeasureBench real, 546 single-needle, value and unit (the question's instrument used) | 232 right (42.5%) |
-| MeasureBench real, all 711 dial questions, value and unit | 290 right (40.8%), the 118 clocks included (55 right) |
+| MeasureBench real, 546 single-needle, value and unit (the question used) | 240 right (44.0%) |
+| MeasureBench real, all 711 dial questions, value and unit | 298 right (41.9%), the 118 clocks included (55 right) |
 
 With other versions of the libraries a photo or two may come out differently.
 

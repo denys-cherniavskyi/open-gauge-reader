@@ -22,6 +22,7 @@ tip point (on real photos the tip lands on counterweights, second
 pointers, text).
 
 usage: train_numbers.py --out runs/<name> [--sources meter synth synth2] [--epochs 60] [--limit N]
+       [--init-numbers weights/numbers.safetensors --skip-needle]  (v1.6: fine-tune the number head alone)
 """
 
 from __future__ import annotations
@@ -105,7 +106,8 @@ def synth_items(folder):
     return f
 
 
-SOURCES = {"meter": meter_items, "synth": synth_items("synth"), "synth2": synth_items("synth2")}
+SOURCES = {"meter": meter_items, "synth": synth_items("synth"), "synth2": synth_items("synth2"),
+           "synth8": synth_items("synth8")}  # v1.6: dials with a second scale drawn but not labelled (synth_dials.py --two-scale-share)
 
 
 def encode_items(vision, items, jitter, tag):
@@ -169,10 +171,11 @@ def needle_error(head, f, lines):
     return float(np.median(errs)), float(np.percentile(errs, 90))
 
 
-def train_map(feats, targets, args, report, label):
+def train_map(feats, targets, args, report, label, init=None):
     head = NumberMap()
-    if getattr(args, "init", None):  # fine-tune from a working head (train_tipwin.py --init)
-        head.load_weights(args.init)
+    init = init or getattr(args, "init", None)
+    if init:  # fine-tune from a working head (train_tipwin.py --init; v1.6: --init-numbers)
+        head.load_weights(init)
     opt = optim.AdamW(learning_rate=args.lr, weight_decay=1e-4)
 
     def loss_fn(h, f, t):
@@ -202,6 +205,8 @@ def main() -> None:
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--init-numbers", help="v1.6: fine-tune the number head from these weights (the needle head is not touched)")
+    ap.add_argument("--skip-needle", action="store_true", help="v1.6: train the number head only")
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -239,17 +244,21 @@ def main() -> None:
             parts.append(f"{src} angle error median {med:.1f} deg, 90% {p90:.1f}")
         return "; ".join(parts)
 
-    numbers = train_map(train_f, train_num, args, report_numbers, "numbers")
+    numbers = train_map(train_f, train_num, args, report_numbers, "numbers", init=args.init_numbers)
     numbers.save_weights(str(out / "numbers.safetensors"))
-    needle = train_map(train_f, train_needle, args, report_needle, "needle")
-    needle.save_weights(str(out / "needle.safetensors"))
+    needle = None
+    if not args.skip_needle:
+        needle = train_map(train_f, train_needle, args, report_needle, "needle")
+        needle.save_weights(str(out / "needle.safetensors"))
     summary = {"what": "scale-number map head and needle-line head", "sources": args.sources,
                "train_crops": int(train_f.shape[0]), "numbers_test": {}, "needle_test": {}}
     for src in test:
         r, p = score(numbers, data[("test", src)][0], data[("test", src)][4])
         summary["numbers_test"][src] = {"recall": round(r, 3), "precision": round(p, 3)}
-        med, p90 = needle_error(needle, data[("test", src)][0], data[("test", src)][3])
-        summary["needle_test"][src] = {"angle_error_median_deg": round(med, 2), "angle_error_p90_deg": round(p90, 2)}
+        if needle is not None:
+            med, p90 = needle_error(needle, data[("test", src)][0], data[("test", src)][3])
+            summary["needle_test"][src] = {"angle_error_median_deg": round(med, 2), "angle_error_p90_deg": round(p90, 2)}
+    summary["init_numbers"] = args.init_numbers
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     print(json.dumps(summary, indent=2))
 

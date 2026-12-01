@@ -24,62 +24,13 @@ sys.path.insert(0, str(_Path(__file__).resolve().parent.parent / "reader"))  # t
 
 import argparse
 import json
-import math
 from pathlib import Path
 
 import pyarrow.parquet as pq
+from question_hints import fuel_by_marks as fuel_value  # the rule moved to the reader in v1.6 (rule R1)
 from units import question_kind
 
 ROOT = Path(__file__).resolve().parent.parent
-MARKS = {"0": 0.0, "e": 0.0, "r": 0.0, "1": 1.0, "f": 1.0, "1/2": 0.5, "½": 0.5, "1/4": 0.25, "¼": 0.25, "3/4": 0.75, "¾": 0.75}
-
-
-def ang(c, p):
-    return math.degrees(math.atan2(p[1] - c[1], p[0] - c[0]))
-
-
-def wrap(d):
-    return (d + 180) % 360 - 180
-
-
-def fuel_value(r):
-    s = r["steps"]
-    c = s["center"]
-    marks = {}
-    for t in (r.get("raw") or {}).get("ocr") or []:
-        v = MARKS.get(t["text"].strip().lower().replace(" ", ""))
-        if v is not None:
-            x, y, w, h = t["box"]
-            marks.setdefault(v, (x + w / 2, y + h / 2))
-    p4 = (r.get("raw") or {}).get("p4")
-    if 0.0 not in marks and s.get("min_end"):
-        marks[0.0] = tuple(s["min_end"])
-    if 1.0 not in marks and p4:
-        marks[1.0] = tuple(p4[0])
-    if 0.0 not in marks or 1.0 not in marks:
-        return None
-    a0 = ang(c, marks[0.0])
-    d = wrap(ang(c, marks[1.0]) - a0)
-    if 0.5 in marks:  # the half mark says which way the arc runs
-        h = wrap(ang(c, marks[0.5]) - a0)
-        if not (0 < h < d or d < h < 0):
-            d = d - 360 * (1 if d > 0 else -1)
-    if abs(d) < 1:
-        return None
-    pts = sorted((wrap(ang(c, p) - a0) * (1 if d > 0 else -1) % 360 if v > 0 else 0.0, v) for v, p in marks.items())
-    pts = [(a if v < 1 else abs(d), v) for a, v in pts]
-    t = wrap(ang(c, s["tip"]) - a0) * (1 if d > 0 else -1) % 360
-    if t > abs(d) + (360 - abs(d)) / 2:  # past 0 on the short side: below the 0 mark
-        t -= 360
-    pts = sorted(pts)
-    if t <= pts[0][0]:
-        return 0.0
-    for (ta, va), (tb, vb) in zip(pts, pts[1:]):
-        if t <= tb:
-            return round(va + (vb - va) * (t - ta) / max(tb - ta, 1e-6), 4)
-    return 1.0
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", required=True)

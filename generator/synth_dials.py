@@ -21,12 +21,14 @@ with), else common Linux or Windows fonts, else Pillow's built-in font. Any font
 (SIL OFL, Apache, Ubuntu Font Licence) let you publish the pictures too.
 
 usage: synth_dials.py --out data/synth --count 3000 [--seed 0] [--workers 6] [--fonts DIR]
-       [--panel-share 0.0] [--second-needle-share 0.0] [--real-markers] [--append]  (append: add to the existing splits)
+       [--panel-share 0.0] [--second-needle-share 0.0] [--real-markers] [--two-scale-share 0.0]
+       [--append]  (append: add to the existing splits)
 """
 
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import math
 import random
@@ -166,7 +168,70 @@ def colour(rng, base, spread=18):
 
 # ---------------------------------------------------------------- the dial
 
-def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share: float = 0.0, real_markers: bool = False) -> tuple[Image.Image, dict]:
+# v1.6: unit pairs of real two-scale dials: (main unit, second unit, factor, offset), second = main * factor + offset
+SCALE_PAIRS = [("bar", "psi", 14.5038, 0.0), ("MPa", "psi", 145.038, 0.0), ("kgf/cm²", "psi", 14.2233, 0.0),
+               ("kPa", "psi", 0.145038, 0.0), ("psi", "bar", 0.0689476, 0.0), ("psi", "kPa", 6.89476, 0.0),
+               ("°C", "°F", 1.8, 32.0), ("°F", "°C", 1 / 1.8, -32 / 1.8), ("km/h", "MPH", 0.621371, 0.0),
+               ("MPH", "km/h", 1.60934, 0.0), ("kg", "lb", 2.20462, 0.0), ("mbar", "inHg", 0.0295300, 0.0),
+               ("kPa", "mmHg", 7.50062, 0.0), ("bar", "kPa", 100.0, 0.0)]
+NICE_STEPS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000]
+
+
+def second_values(low: float, high: float, factor: float, offset: float) -> tuple[list[float], float] | None:
+    """The second scale's printed values over the main range: a round step giving 3 to 10 numbers."""
+    a, b = sorted((low * factor + offset, high * factor + offset))
+    for step in NICE_STEPS:
+        k0, k1 = math.ceil(a / step - 1e-9), math.floor(b / step + 1e-9)
+        if 2 <= k1 - k0 <= 9:
+            return [round(k * step, 6) for k in range(k0, k1 + 1)], step
+    return None
+
+
+def draw_second_scale(rng, d, p, angle_of, low, high, r_out, r_in, gap, font_px, major_len, width, labels_outside, ink):
+    """A second scale inside the first (v1.6): its own ticks and numbers at the angles its values fall on.
+    Returns its labels in dial-canvas pixels, or None when it does not fit."""
+    main, unit, factor, offset = rng.choice(SCALE_PAIRS)
+    vals = second_values(low, high, factor, offset)
+    colour = rng.choice([(200, 30, 30), (200, 30, 30), (30, 60, 170), ink])
+    minor = rng.choice([1, 2, 5])
+    f2_px = font_px * rng.uniform(0.6, 0.85)
+    f2_file = font_file(rng)
+    r2_out = (r_in - gap * 0.6) if labels_outside else (r_in - gap * 2 - font_px * 2.2)
+    len2 = major_len * rng.uniform(0.4, 0.7)
+    r2_num = r2_out - len2 - gap * 0.6 - f2_px * 0.7
+    if vals is None or r2_num < 0.38 * r_out:
+        return None
+    values, step = vals
+    gaps = [abs(angle_of((b - offset) / factor) - angle_of((a - offset) / factor)) for a, b in itertools.pairwise(values)]
+    spacing = r2_num * math.radians(min(gaps)) if gaps else r2_num
+    widest = max(len(fmt(v, 2, random.Random(0))) for v in values)
+    f2_px = min(f2_px, 0.6 * spacing, 0.85 * spacing / (0.62 * widest))
+    if f2_px < 0.035 * r_out:  # too crowded to print
+        return None
+    f2 = load_font(f2_file, max(10, int(f2_px)))
+    labels, ticks = [], []
+    for i, v2 in enumerate(values):
+        for j in range(minor if i < len(values) - 1 else 1):
+            w = v2 + step * j / minor
+            v = (w - offset) / factor
+            if not (min(low, high) - 1e-9 <= v <= max(low, high) + 1e-9):
+                continue
+            phi = angle_of(v)
+            length = len2 if j == 0 else len2 * 0.5
+            d.line((*polar(p, r2_out, phi), *polar(p, r2_out - length, phi)), fill=tuple(colour) + (255,), width=max(1, width if j == 0 else width // 2 or 1))
+            ticks.append([float(w), j == 0, polar(p, r2_out, phi), polar(p, r2_out - length, phi)])
+        phi = angle_of((v2 - offset) / factor)
+        text = fmt(v2, 0 if step >= 1 else (1 if step >= 0.1 and step not in (0.25,) else 2), rng)
+        x, y = polar(p, r2_num, phi)
+        bx = d.textbbox((0, 0), text, font=f2)
+        d.text((x - (bx[0] + bx[2]) / 2, y - (bx[1] + bx[3]) / 2), text, font=f2, fill=tuple(colour) + (255,))
+        labels.append([float(v2), text, x, y])
+    return {"main_unit": main, "unit": unit, "factor": factor, "offset": offset, "colour": list(colour),
+            "labels": labels, "ticks": ticks, "inner_room": r2_num - f2_px}
+
+
+def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share: float = 0.0, real_markers: bool = False,
+              two_scale_share: float = 0.0) -> tuple[Image.Image, dict]:
     """A round gauge, or (panel=True) a panel meter: a rectangular face in a
     dark case, pivot at the bottom, a sector scale of about 90 degrees with the
     numbers above the arc, the pivot often hidden under a cover plate."""
@@ -311,8 +376,15 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
             d.text((x - (bx[0] + bx[2]) / 2, y - (bx[1] + bx[3]) / 2), text, font=font, fill=fill + (255,))
         label_points.append((x, y))
 
-    # Second, inner scale in another colour (e.g. psi under bar).
-    if rng.random() < 0.15 and not labels_outside and py == 0:
+    # Second scale. v1.6 (--two-scale-share): a labelled second scale inside the first, in its own unit, numbers at
+    # their own places (psi under bar, °F under °C), so that a head can learn which numbers are the main scale's.
+    # Without it, the older unlabelled inner scale below (kept so that seeds draw the same dials).
+    second_scale = None
+    if two_scale_share > 0:
+        if rng.random() < two_scale_share and py == 0 and not panel:
+            second_scale = draw_second_scale(rng, d, p, angle_of, low, high, r_out, r_in, gap, font_px, major_len,
+                                             width, labels_outside, ink)
+    elif rng.random() < 0.15 and not labels_outside and py == 0:
         factor = rng.choice([14.5, 0.1, 10, 1.8])
         r2 = r_in - gap * 2 - font_px * 2.2
         f2 = load_font(font_file(rng), max(10, int(font_px * 0.7)))
@@ -329,11 +401,22 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
     small_file = font_file(rng)
     small = load_font(small_file, max(10, int(font_px * rng.uniform(0.6, 1.1))))
     texts = [rng.choice(UNITS)] + rng.sample(OTHER_TEXT, rng.randint(0, 2))
+    if second_scale:
+        texts[0] = second_scale["main_unit"]
     for k, text in enumerate(t for t in texts if t):
         side = 1 if py == 0 else -1
         y = p[1] + side * (r_in * (0.3 + 0.18 * k)) if py == 0 else p[1] - r_in * (0.35 + 0.15 * k)
+        if second_scale:  # inside the second scale's ring
+            if k > 1:
+                break
+            y = p[1] + min(r_in * (0.3 + 0.18 * k), second_scale["inner_room"] * (0.35 + 0.3 * k))
         bx = d.textbbox((0, 0), text, font=small)
         d.text((p[0] - (bx[0] + bx[2]) / 2, y - (bx[1] + bx[3]) / 2), text, font=small, fill=ink + (255,))
+    if second_scale:  # its unit above the pivot, in its colour
+        text = second_scale["unit"]
+        bx = d.textbbox((0, 0), text, font=small)
+        y = p[1] - min(r_in * rng.uniform(0.25, 0.4), 0.6 * second_scale["inner_room"])
+        d.text((p[0] - (bx[0] + bx[2]) / 2, y - (bx[1] + bx[3]) / 2), text, font=small, fill=tuple(second_scale["colour"]) + (255,))
 
     # The needle.
     value = rng.uniform(low, high)
@@ -466,6 +549,7 @@ def draw_dial(rng: random.Random, scale: dict, panel: bool = False, second_share
         "marker_tips": [polar(p, m["len"], m["phi"]) for m in markers],
         "outline": outline, "round": not panel, "bottom": (c[0], c[1] + rb),
         "unit": texts[0],
+        "second_scale": second_scale,
         "style": {"panel": panel, "covered": covered, "second_needle": bool(second), "markers": len(markers), "sweep": round(sweep), "pivot_low": round(py, 2),
                   "clockwise": clockwise, "dark": dark, "labels_outside": labels_outside,
                   "turned_numbers": turned, "minor": minor},
@@ -517,11 +601,13 @@ def background(rng: random.Random) -> Image.Image:
     return bg.filter(ImageFilter.GaussianBlur(rng.uniform(0, 6)))
 
 
-def make(index: int, seed: int, panel_share: float = 0.0, second_share: float = 0.0, real_markers: bool = False) -> dict:
+def make(index: int, seed: int, panel_share: float = 0.0, second_share: float = 0.0, real_markers: bool = False,
+         two_scale_share: float = 0.0) -> dict:
     rng = random.Random(seed * 1_000_003 + index)
     panel = rng.random() < panel_share
     scale = pick_scale(rng, most=6 if panel else 10)
-    dial, info = draw_dial(rng, scale, panel=panel, second_share=second_share, real_markers=real_markers)
+    dial, info = draw_dial(rng, scale, panel=panel, second_share=second_share, real_markers=real_markers,
+                           two_scale_share=two_scale_share)
 
     size = int(FRAME * rng.uniform(0.3, 0.92))
     dial = dial.resize((size, size), Image.LANCZOS)
@@ -576,7 +662,7 @@ def make(index: int, seed: int, panel_share: float = 0.0, second_share: float = 
     # Four points of the face circle (12, 3, 6 and 9 o'clock of the face, in the
     # frame) - with them a tilted round dial can be straightened (rim head).
     rim = [ring[54], ring[0], ring[18], ring[36]] if info["round"] and len(ring) == 72 else None
-    return {
+    row = {
         "id": f"s_{seed}_{index:05d}", "rgb": rgb, "quality": rng.randint(45, 95),
         "rim": None if rim is None else [[round(v, 1) for v in q] for q in rim],
         "face_box": [round(v, 1) for v in face_box],
@@ -590,11 +676,20 @@ def make(index: int, seed: int, panel_share: float = 0.0, second_share: float = 
         "marker_tips": [[round(c, 1) for c in apply(h, (x * s, y * s))] for x, y in info.get("marker_tips", [])],
         "unit": info.get("unit", ""),  # the unit text printed near the pivot ("" = none)
     }
+    second = info.get("second_scale")
+    if second:  # v1.6 (--two-scale-share): the second scale's numbers and ticks, frame pixels; not the main scale
+        row["second_scale"] = {
+            "unit": second["unit"], "factor": second["factor"], "offset": second["offset"], "colour": second["colour"],
+            "labels": [[v, t, *[round(c, 1) for c in apply(h, (x * s, y * s))]] for v, t, x, y in second["labels"]],
+            "ticks": [[round(v, 6), bool(major), *[round(c, 1) for c in apply(h, (a[0] * s, a[1] * s))],
+                       *[round(c, 1) for c in apply(h, (b[0] * s, b[1] * s))]] for v, major, a, b in second["ticks"]]}
+    return row
 
 
 def work(args):
-    index, seed, out, panel_share, second_share, real_markers = args
-    row = make(index, seed, panel_share, second_share, real_markers)
+    index, seed, out, panel_share, second_share, real_markers, *rest = args
+    two_scale_share = rest[0] if rest else 0.0
+    row = make(index, seed, panel_share, second_share, real_markers, two_scale_share)
     rgb, quality = row.pop("rgb"), row.pop("quality")
     row["image"] = f"images/{row['id']}.jpg"
     rgb.save(Path(out) / row["image"], quality=quality)
@@ -613,6 +708,9 @@ def main() -> None:
     ap.add_argument("--real-markers", action="store_true",
                     help="needle and pointer colours as on real gauges: dark main needle, red/orange set-point or drag pointers, "
                          "one or two, a drag pointer often just past the needle")
+    ap.add_argument("--two-scale-share", type=float, default=0.0,
+                    help="v1.6: share of round dials with a labelled second scale inside the first (psi under bar, °F under °C); "
+                         "its numbers and ticks are saved apart (second_scale), the main scale stays the labelled one")
     ap.add_argument("--append", action="store_true")
     ap.add_argument("--fonts", help="folder of .ttf/.otf fonts (or a comma-separated list); default: the system's")
     args = ap.parse_args()
@@ -620,7 +718,8 @@ def main() -> None:
     print(f"{len(fonts)} fonts" if fonts else "no font files found: Pillow's built-in font", flush=True)
     out = Path(args.out)
     (out / "images").mkdir(parents=True, exist_ok=True)
-    jobs = [(i, args.seed, str(out), args.panel_share, args.second_needle_share, args.real_markers) for i in range(args.count)]
+    jobs = [(i, args.seed, str(out), args.panel_share, args.second_needle_share, args.real_markers, args.two_scale_share)
+            for i in range(args.count)]
     rows = []
     with Pool(args.workers, initializer=set_fonts, initargs=(fonts,)) as pool:
         for n, row in enumerate(pool.imap(work, jobs, chunksize=8), 1):

@@ -38,7 +38,7 @@ from number_marks import multiplier, scale_numbers
 from PIL import Image
 from geometry import crop_box
 from router import FEATURES
-from scale_reader import apply_beyond_numbers, numbers_v2, numbers_with_confidence, read_v2, run_ocr
+from scale_reader import apply_beyond_numbers, numbers_v2, numbers_with_confidence, past_the_last_number, read_v2, run_ocr
 from scale_reader import read as read_by_numbers
 from scale_reader import scale_row
 from geometry import angle
@@ -91,6 +91,7 @@ class GaugeReader:
         radius_tol: float = 0.0,
         vote: int = 1,
         beyond_numbers: bool = True,
+        past_last: bool = True,
     ):
         self.model, self.processor, self.vision = backend.load_model(model or backend.MODEL)
         self.dial, self.head4, self.head7 = CenterSize(), Head(points=4), Head(points=7)
@@ -196,6 +197,8 @@ class GaugeReader:
         self.vote = vote
         # v1.5 (finding v1.5-8): a needle beyond the read numbers, on the final answer (scale_reader.beyond_numbers)
         self.beyond_numbers = beyond_numbers
+        # v1.6 (rule R2): no answer below 0 on a scale printed without minus (scale_reader.past_the_last_number)
+        self.past_last = past_last
         self._variant = (1.0, 0.0, 0.0)
         self._dial_cache = None
         # rim (train_rim.py): four points of the face circle; when the face looks
@@ -421,7 +424,8 @@ class GaugeReader:
 
     def read(self, frame_path: str | Path) -> dict:
         best = self._read_votes(frame_path)
-        return apply_beyond_numbers(best) if self.beyond_numbers else best
+        best = apply_beyond_numbers(best) if self.beyond_numbers else best
+        return past_the_last_number(best) if self.past_last else best
 
     def _read_votes(self, frame_path: str | Path) -> dict:
         if self.vote <= 1:

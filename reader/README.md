@@ -13,10 +13,11 @@ call; the scripts in `training/` and `evaluation/` put this folder on their impo
 | `find_dial_center.py` | step 1: the dial's centre and size; `find_dial.py` is the first version (box corners), kept because this one builds on it |
 | `keypoints.py` | the 4- and 7-point heads (soft-argmax over a 32x32 grid on the frozen encoder) |
 | `full_pipeline.py` | the encoder's features (MLX); also the first end-to-end pipeline |
-| `scale_reader.py` | text recognition (RapidOCR or macOS Vision) and the rules that keep scale numbers, including one row with a round step |
+| `scale_reader.py` | text recognition (RapidOCR or macOS Vision) and the rules that keep scale numbers, including one row with a round step; the scale step past the read numbers (v1.5) and no answer below 0 on a scale without a minus (v1.6) |
 | `number_marks.py` | uses the number-map head to keep and re-read scale numbers |
 | `geometry.py` | the needle angle to a value, the dial cut-out, the homography; `geometry_from_numbers.py`: the pivot from the circle of numbers |
 | `mult_rule.py` | printed multipliers (x10, x1000) |
+| `question_hints.py` | rules on the question asked about a photo (v1.6): a tachometer's multiplier from its highest scale number, x10^-1, unit notes, fuel gauges by their marks; `read.py --question` |
 | `router.py` | the router: answer or "check" from the self-checks; run as a script it fits the router |
 | `units.py` | the unit of a reading: printed text, the instrument the question names, the picture's kind (`weights/units/kinds.json`), the unit head (`weights/units/`); used by `evaluation/eval_units.py` |
 | `unit_rule.py` | units in the recognised text (including Cyrillic spellings) and MeasureBench's rule for value and unit |
